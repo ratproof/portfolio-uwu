@@ -4,9 +4,14 @@
 // GET /api/spotify?type=album|track|artist&name=...&artist=...
 // -> { "url": "https://open.spotify.com/album/..." }  (url is null when nothing matches)
 //
-// Needs SPOTIFY_CLIENT_ID and SPOTIFY_CLIENT_SECRET in the Vercel project's environment variables.
+// Credentials come from api/spotifyConfig.ts (or SPOTIFY_CLIENT_ID / SPOTIFY_CLIENT_SECRET env vars).
+
+import { spotifyConfig } from "./spotifyConfig.js";
 
 declare const process: { env: Record<string, string | undefined> };
+
+// Treat the "YOUR_..." placeholders as not set.
+const real = (v: string) => (v.startsWith("YOUR_") ? undefined : v);
 
 type Kind = "album" | "track" | "artist";
 
@@ -15,9 +20,10 @@ let cached: { value: string; expires: number } | null = null;
 async function getToken(): Promise<string> {
   if (cached && cached.expires > Date.now() + 30_000) return cached.value;
 
-  const id = process.env.SPOTIFY_CLIENT_ID;
-  const secret = process.env.SPOTIFY_CLIENT_SECRET;
-  if (!id || !secret) throw new Error("Missing SPOTIFY_CLIENT_ID / SPOTIFY_CLIENT_SECRET");
+  // Env vars win if set, otherwise use the values in api/spotifyConfig.ts.
+  const id = process.env.SPOTIFY_CLIENT_ID || real(spotifyConfig.clientId);
+  const secret = process.env.SPOTIFY_CLIENT_SECRET || real(spotifyConfig.clientSecret);
+  if (!id || !secret) throw new Error("Add your Spotify client ID and secret in api/spotifyConfig.ts");
 
   const res = await fetch("https://accounts.spotify.com/api/token", {
     method: "POST",
