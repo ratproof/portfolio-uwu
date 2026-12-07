@@ -4,7 +4,7 @@ import { artistImage, trackCover } from "../lib/art";
 type Props = {
   artist: string;
   track?: string; // set for a track cover; leave out for an artist photo
-  image?: string | null; // use this directly if Last.fm already gave a real image
+  image?: string | null; // use this directly if we already have a real image (e.g. from Spotify)
   round?: boolean;
 };
 

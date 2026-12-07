@@ -21,7 +21,7 @@ function TrackList({ items, showPlays }: { items: Item[]; showPlays: boolean }) 
         <li key={`${t.name}|${t.artist}|${i}`}>
           <a href={t.url} target="_blank" rel="noreferrer">
             <span className="rank">{i + 1}</span>
-            <Thumb artist={t.artist} track={t.name} />
+            <Thumb artist={t.artist} track={t.name} image={t.image} />
             <span className="txt">
               <b>{t.name}</b>
               <i>{t.artist}</i>
@@ -123,7 +123,7 @@ export function Music() {
                   <li key={a.name}>
                     <a href={a.url} target="_blank" rel="noreferrer">
                       <span className="rank">{i + 1}</span>
-                      <Thumb artist={a.name} round />
+                      <Thumb artist={a.name} image={a.image} round />
                       <span className="txt">
                         <b>{a.name}</b>
                       </span>

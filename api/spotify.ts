@@ -1,8 +1,9 @@
-// Vercel function: turns an album / track / artist name into its real Spotify link.
+// Vercel function: turns an album / track / artist name into its real Spotify link and cover.
 // Runs server-side so the Spotify client secret never reaches the browser.
 //
 // GET /api/spotify?type=album|track|artist&name=...&artist=...
-// -> { "url": "https://open.spotify.com/album/..." }  (url is null when nothing matches)
+// -> { "url": "https://open.spotify.com/album/...", "image": "https://i.scdn.co/image/..." }
+//    (both are null when nothing matches)
 //
 // Credentials come from api/spotifyConfig.ts (or SPOTIFY_CLIENT_ID / SPOTIFY_CLIENT_SECRET env vars).
 
@@ -39,28 +40,50 @@ async function getToken(): Promise<string> {
   return cached.value;
 }
 
-async function search(kind: Kind, q: string, token: string): Promise<string | null> {
+type Img = { url?: string };
+type SpotifyItem = {
+  external_urls?: { spotify?: string };
+  images?: Img[]; // albums and artists, largest first (640px, 300px, 64px)
+  album?: { images?: Img[] }; // tracks carry their album's cover
+};
+type Hit = { url: string | null; image: string | null };
+
+function pickImage(kind: Kind, item: SpotifyItem): string | null {
+  const imgs = (kind === "track" ? item.album?.images : item.images) ?? [];
+  // Album covers are shown big, so take the 640px one; thumbnails are fine with 300px.
+  const img = kind === "album" ? imgs[0] : (imgs[1] ?? imgs[0]);
+  return img?.url ?? null;
+}
+
+async function search(kind: Kind, q: string, token: string): Promise<Hit | null> {
   const params = new URLSearchParams({ q, type: kind, limit: "1" });
   const res = await fetch(`https://api.spotify.com/v1/search?${params.toString()}`, {
     headers: { Authorization: `Bearer ${token}` },
   });
   if (!res.ok) throw new Error(`Spotify search error ${res.status}`);
-  const json = (await res.json()) as Record<string, { items?: Array<{ external_urls?: { spotify?: string } }> }>;
-  return json[`${kind}s`]?.items?.[0]?.external_urls?.spotify ?? null;
+  const json = (await res.json()) as Record<string, { items?: SpotifyItem[] }>;
+  const item = json[`${kind}s`]?.items?.[0];
+  if (!item) return null;
+  return { url: item.external_urls?.spotify ?? null, image: pickImage(kind, item) };
 }
 
 // Spotify's field filters need plain quotes only.
 const clean = (s: string) => s.replace(/"/g, "");
 
-async function resolve(kind: Kind, name: string, artist: string): Promise<string | null> {
+async function resolve(kind: Kind, name: string, artist: string): Promise<Hit> {
   const token = await getToken();
-  if (kind === "artist") return search("artist", name, token);
+  const none: Hit = { url: null, image: null };
+  if (kind === "artist") return (await search("artist", name, token)) ?? none;
 
   // Exact field match first, then a looser plain-text search as a fallback.
   const exact = artist
     ? `${kind}:"${clean(name)}" artist:"${clean(artist)}"`
     : `${kind}:"${clean(name)}"`;
-  return (await search(kind, exact, token)) ?? (await search(kind, `${name} ${artist}`.trim(), token));
+  return (
+    (await search(kind, exact, token)) ??
+    (await search(kind, `${name} ${artist}`.trim(), token)) ??
+    none
+  );
 }
 
 function json(body: unknown, status: number, cache: string): Response {
@@ -82,11 +105,12 @@ export default {
     }
 
     try {
-      const url = await resolve(kind, name, artist);
-      // Links basically never change, so let Vercel's CDN keep them for a day.
-      return json({ url }, 200, "public, s-maxage=86400, stale-while-revalidate=604800");
+      const hit = await resolve(kind, name, artist);
+      // Links and covers basically never change, so let Vercel's CDN keep them for a day.
+      return json(hit, 200, "public, s-maxage=86400, stale-while-revalidate=604800");
     } catch (e) {
-      return json({ url: null, error: e instanceof Error ? e.message : "failed" }, 502, "no-store");
+      const error = e instanceof Error ? e.message : "failed";
+      return json({ url: null, image: null, error }, 502, "no-store");
     }
   },
 };

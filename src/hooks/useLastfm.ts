@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { lastfm } from "../lastfmConfig";
-import { spotifyLink } from "../lib/spotify";
+import { spotifyLookup } from "../lib/spotify";
 
 export type Item = {
   name: string;
@@ -10,7 +10,7 @@ export type Item = {
   plays: number | null;
 };
 
-export type TopArtist = { name: string; url: string; plays: number };
+export type TopArtist = { name: string; url: string; image: string | null; plays: number };
 
 export type Stats = {
   scrobbles: number;
@@ -75,18 +75,25 @@ function toItem(x: any, kind: "albums" | "tracks"): Item {
   };
 }
 
-// Swap the search-link fallbacks for the real Spotify links where /api/spotify can find them.
+// Swap the search-link fallbacks and other covers for the real Spotify links and covers
+// where /api/spotify can find them.
 async function upgradeLinks(d: MusicData): Promise<MusicData> {
   const items = (list: Item[], kind: "album" | "track") =>
     Promise.all(
-      list.map(async (x) => ({ ...x, url: (await spotifyLink(kind, x.name, x.artist)) ?? x.url })),
+      list.map(async (x) => {
+        const s = await spotifyLookup(kind, x.name, x.artist);
+        return { ...x, url: s?.url ?? x.url, image: s?.image ?? x.image };
+      }),
     );
   const [albums, tracks, loved, topArtists] = await Promise.all([
     items(d.albums, "album"),
     items(d.tracks, "track"),
     items(d.loved, "track"),
     Promise.all(
-      d.stats.topArtists.map(async (a) => ({ ...a, url: (await spotifyLink("artist", a.name)) ?? a.url })),
+      d.stats.topArtists.map(async (a) => {
+        const s = await spotifyLookup("artist", a.name);
+        return { ...a, url: s?.url ?? a.url, image: s?.image ?? a.image };
+      }),
     ),
   ]);
   return { ...d, albums, tracks, loved, stats: { ...d.stats, topArtists } };
@@ -129,6 +136,7 @@ export function useLastfm() {
             topArtists: (artists.topartists?.artist ?? []).map((a: any) => ({
               name: String(a.name ?? ""),
               url: spotifyUrl("artists", String(a.name ?? "")),
+              image: null,
               plays: Number(a.playcount ?? 0),
             })),
           },
