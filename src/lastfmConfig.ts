@@ -3,7 +3,7 @@
 // Your profile's listening history must be public (Last.fm settings -> Privacy).
 export const lastfm = {
   user: "midzex",
-  apiKey: "1cf0de97cc11d3146c4c4f6b904f076c",
+  apiKey: "cad255bf3ddee33a8c1a27a863bbecc8",
   period: "1month", // 7day | 1month | 3month | 6month | 12month | overall
   albumCount: 12,
   trackCount: 15,
