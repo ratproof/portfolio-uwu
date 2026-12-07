@@ -16,7 +16,8 @@
 html { color-scheme: dark; background: #000; }
 body {
   margin: 0;
-  background: #000;
+  /* transparent on purpose: the fixed background (z-index -1) would be hidden behind a solid body */
+  background: transparent;
   color: var(--text);
   font-family: var(--font);
   font-size: 1.0625rem;
