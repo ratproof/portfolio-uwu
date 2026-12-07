@@ -6,6 +6,6 @@
 // They only give access to Spotify's public catalogue, and you can rotate the secret any time
 // in the dashboard. SPOTIFY_CLIENT_ID / SPOTIFY_CLIENT_SECRET env vars, if set, win over this.
 export const spotifyConfig = {
-  clientId: "YOUR_SPOTIFY_CLIENT_ID",
-  clientSecret: "YOUR_SPOTIFY_CLIENT_SECRET",
+  clientId: "e2e1ee2f0de245549140e7ff8b8818e7",
+  clientSecret: "b40961ba7ee2453bba7758514f1c9d2d",
 };
