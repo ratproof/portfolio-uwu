@@ -54,12 +54,21 @@ function pickImage(images: Array<{ "#text"?: string }> | undefined): string | nu
   return src;
 }
 
-function toItem(x: any): Item {
+// Last.fm doesn't give Spotify links, so link to a Spotify search for the item.
+// This needs no API key and lands on the right result.
+function spotifyUrl(kind: "albums" | "tracks" | "artists", ...parts: string[]): string {
+  const q = parts.filter(Boolean).join(" ");
+  return `https://open.spotify.com/search/${encodeURIComponent(q)}/${kind}`;
+}
+
+function toItem(x: any, kind: "albums" | "tracks"): Item {
   const n = x.playcount !== undefined ? Number(x.playcount) : NaN;
+  const name = String(x.name ?? "");
+  const artist = String(x.artist?.name ?? x.artist?.["#text"] ?? "");
   return {
-    name: String(x.name ?? ""),
-    artist: String(x.artist?.name ?? x.artist?.["#text"] ?? ""),
-    url: String(x.url ?? ""),
+    name,
+    artist,
+    url: spotifyUrl(kind, name, artist),
     image: pickImage(x.image),
     plays: Number.isFinite(n) ? n : null,
   };
@@ -90,9 +99,9 @@ export function useLastfm() {
         const u = info.user ?? {};
         const since = Number(u.registered?.unixtime);
         setData({
-          albums: (albums.topalbums?.album ?? []).map(toItem),
-          tracks: (tracks.toptracks?.track ?? []).map(toItem),
-          loved: (loved.lovedtracks?.track ?? []).map(toItem),
+          albums: (albums.topalbums?.album ?? []).map((x: any) => toItem(x, "albums")),
+          tracks: (tracks.toptracks?.track ?? []).map((x: any) => toItem(x, "tracks")),
+          loved: (loved.lovedtracks?.track ?? []).map((x: any) => toItem(x, "tracks")),
           stats: {
             scrobbles: Number(u.playcount ?? 0),
             artists: Number(u.artist_count ?? 0),
@@ -101,7 +110,7 @@ export function useLastfm() {
             since: Number.isFinite(since) ? since : null,
             topArtists: (artists.topartists?.artist ?? []).map((a: any) => ({
               name: String(a.name ?? ""),
-              url: String(a.url ?? ""),
+              url: spotifyUrl("artists", String(a.name ?? "")),
               plays: Number(a.playcount ?? 0),
             })),
           },
