@@ -18,7 +18,7 @@ function TrackList({ items, showPlays }: { items: Item[]; showPlays: boolean }) 
   return (
     <ol className="rows">
       {items.map((t, i) => (
-        <li key={t.url || t.name + i}>
+        <li key={`${t.name}|${t.artist}|${i}`}>
           <a href={t.url} target="_blank" rel="noreferrer">
             <span className="rank">{i + 1}</span>
             <Thumb artist={t.artist} track={t.name} />
@@ -68,7 +68,7 @@ export function Music() {
                 ? data.albums.map((a, i) => (
                     <a
                       className="cover"
-                      key={a.url || a.name + i}
+                      key={`${a.name}|${a.artist}|${i}`}
                       href={a.url}
                       target="_blank"
                       rel="noreferrer"
@@ -120,7 +120,7 @@ export function Music() {
               <h3 className="mini">top artists this month</h3>
               <ol className="rows">
                 {data.stats.topArtists.map((a, i) => (
-                  <li key={a.url || a.name}>
+                  <li key={a.name}>
                     <a href={a.url} target="_blank" rel="noreferrer">
                       <span className="rank">{i + 1}</span>
                       <Thumb artist={a.name} round />

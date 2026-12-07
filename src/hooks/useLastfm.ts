@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { lastfm } from "../lastfmConfig";
+import { spotifyLink } from "../lib/spotify";
 
 export type Item = {
   name: string;
@@ -74,6 +75,23 @@ function toItem(x: any, kind: "albums" | "tracks"): Item {
   };
 }
 
+// Swap the search-link fallbacks for the real Spotify links where /api/spotify can find them.
+async function upgradeLinks(d: MusicData): Promise<MusicData> {
+  const items = (list: Item[], kind: "album" | "track") =>
+    Promise.all(
+      list.map(async (x) => ({ ...x, url: (await spotifyLink(kind, x.name, x.artist)) ?? x.url })),
+    );
+  const [albums, tracks, loved, topArtists] = await Promise.all([
+    items(d.albums, "album"),
+    items(d.tracks, "track"),
+    items(d.loved, "track"),
+    Promise.all(
+      d.stats.topArtists.map(async (a) => ({ ...a, url: (await spotifyLink("artist", a.name)) ?? a.url })),
+    ),
+  ]);
+  return { ...d, albums, tracks, loved, stats: { ...d.stats, topArtists } };
+}
+
 export function useLastfm() {
   const [data, setData] = useState<MusicData | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -98,7 +116,7 @@ export function useLastfm() {
         if (cancelled) return;
         const u = info.user ?? {};
         const since = Number(u.registered?.unixtime);
-        setData({
+        const next: MusicData = {
           albums: (albums.topalbums?.album ?? []).map((x: any) => toItem(x, "albums")),
           tracks: (tracks.toptracks?.track ?? []).map((x: any) => toItem(x, "tracks")),
           loved: (loved.lovedtracks?.track ?? []).map((x: any) => toItem(x, "tracks")),
@@ -114,6 +132,11 @@ export function useLastfm() {
               plays: Number(a.playcount ?? 0),
             })),
           },
+        };
+        // Show everything right away with search links, then upgrade to exact links.
+        setData(next);
+        upgradeLinks(next).then((better) => {
+          if (!cancelled) setData(better);
         });
       })
       .catch((e: unknown) => {
