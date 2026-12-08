@@ -270,7 +270,7 @@
     padding-bottom: 5.5rem; /* clears the bottom nav bar */
   }
   .music {
-    padding-top: 3rem;
+    padding-top: calc(3rem + env(safe-area-inset-top));
   }
   .covers {
     grid-template-columns: repeat(2, 1fr);

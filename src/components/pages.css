@@ -145,7 +145,7 @@
 
 @media (max-width: 640px) {
   .page {
-    padding: 4rem 0 8rem; /* the nav is a bottom bar here, so nothing to clear at the top */
+    padding: calc(4rem + env(safe-area-inset-top)) 0 8rem; /* the nav is a bottom bar here, so only the notch to clear */
   }
   .entry {
     grid-template-columns: 1fr;

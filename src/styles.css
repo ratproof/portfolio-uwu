@@ -138,7 +138,7 @@ img { max-width: 100%; }
 
 @media (max-width: 640px) {
   /* the nav is a bottom bar here, so leave room under the status line */
-  .stage { padding: 3rem 0 7.5rem; }
+  .stage { padding: calc(3rem + env(safe-area-inset-top)) 0 7.5rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {

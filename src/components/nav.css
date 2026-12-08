@@ -1,7 +1,7 @@
 /* Floating glass pill, top centre. Becomes a bottom bar on phones. */
 .nav {
   position: fixed;
-  top: 1.1rem;
+  top: max(1.1rem, calc(env(safe-area-inset-top) + 0.5rem));
   left: 50%;
   transform: translateX(-50%);
   z-index: 50;
