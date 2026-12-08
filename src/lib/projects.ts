@@ -12,9 +12,9 @@ export const projects: Project[] = [
   {
     name: "stains",
     description: "my project. take a look at the site, or hop into the server.",
-    url: "https://stains.rocks/",
-    invite: "discord.gg/skilled",
-    icon: "/projects/stains-icon.png",
+    url: "https://stains.bot/",
+    invite: "discord.gg/stainsbot",
+    icon: "/projects/favicon.svg",
     // Live screenshot of the site. To use your own, put a file in public/projects/
     // and point this at it, e.g. "/projects/stains.png".
     image: "/projects/preview.png",
