@@ -33,29 +33,33 @@ export function Profile({
 
       <h1 className="name">{config.heading}</h1>
 
-      <p className="presence">
-        <span className="dot" data-status={status} />
-        {STATUS_LABEL[status]}
-        {status !== "offline" && data ? where(data) : ""}
-      </p>
+      <div className="live">
+        <div className="status">
+          <p className="presence">
+            <span className="dot" data-status={status} />
+            {STATUS_LABEL[status]}
+            {status !== "offline" && data ? where(data) : ""}
+          </p>
 
-      {custom && (
-        <p className="custom">
-          {custom.emoji &&
-            (emojiSrc ? <img src={emojiSrc} alt={custom.emoji.name} /> : custom.emoji.name + " ")}
-          {custom.state}
-        </p>
-      )}
+          {custom && (
+            <p className="custom">
+              {custom.emoji &&
+                (emojiSrc ? <img src={emojiSrc} alt={custom.emoji.name} /> : custom.emoji.name + " ")}
+              {custom.state}
+            </p>
+          )}
+        </div>
 
-      {badges.length > 0 && (
-        <ul className="badges">
-          {badges.map((b) => (
-            <li key={b.icon}>
-              <img src={b.icon} alt={b.label} title={b.label} />
-            </li>
-          ))}
-        </ul>
-      )}
+        {badges.length > 0 && (
+          <ul className="badges">
+            {badges.map((b) => (
+              <li key={b.icon}>
+                <img src={b.icon} alt={b.label} title={b.label} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
 
       {state === "missing" && !data && (
         <p className="notice">

@@ -1,44 +1,42 @@
 import { useState } from "react";
-import { ChatIcon, ChevronIcon, StainIcon } from "../components/icons";
+import { StainIcon } from "../components/icons";
 import { projects, withProtocol, type Project } from "../lib/projects";
-import "../components/projects.css";
+import "../components/pages.css";
 
-function ProjectCard({ p }: { p: Project }) {
+function ProjectEntry({ p }: { p: Project }) {
   const [broken, setBroken] = useState(false);
   const [iconBroken, setIconBroken] = useState(false);
 
   return (
-    <article className="project">
-      <div className="shot">
-        {p.image && !broken ? (
-          <img src={p.image} alt="" loading="lazy" onError={() => setBroken(true)} />
-        ) : (
-          <div className="shot-ph" aria-hidden="true">
-            {p.name}
-          </div>
-        )}
-      </div>
-
-      <div className="info">
-        <h3 className="p-title">
+    <article className="entry">
+      <div className="entry-body">
+        <h3 className="entry-title">
           {p.icon && !iconBroken ? (
-            <img className="p-icon" src={p.icon} alt="" onError={() => setIconBroken(true)} />
+            <img className="entry-icon" src={p.icon} alt="" onError={() => setIconBroken(true)} />
           ) : (
-            <StainIcon width="26" height="26" />
+            <StainIcon />
           )}
           {p.name}
         </h3>
-        <p className="p-desc">{p.description}</p>
-        <div className="p-links">
-          <a className="p-view" href={withProtocol(p.url)} target="_blank" rel="noreferrer">
+        <p className="entry-desc">{p.description}</p>
+        <div className="entry-links">
+          <a className="entry-primary" href={withProtocol(p.url)} target="_blank" rel="noreferrer">
             view project
-            <ChevronIcon width="16" height="16" />
           </a>
-          <a className="p-join" href={withProtocol(p.invite)} target="_blank" rel="noreferrer">
-            <ChatIcon width="18" height="18" />
+          <a className="entry-secondary" href={withProtocol(p.invite)} target="_blank" rel="noreferrer">
             join server
           </a>
         </div>
+      </div>
+
+      <div className="entry-media" data-pos="top">
+        {p.image && !broken ? (
+          <img src={p.image} alt="" loading="lazy" onError={() => setBroken(true)} />
+        ) : (
+          <div className="entry-ph" aria-hidden="true">
+            {p.name}
+          </div>
+        )}
       </div>
     </article>
   );
@@ -46,18 +44,15 @@ function ProjectCard({ p }: { p: Project }) {
 
 export function Projects() {
   return (
-    <div className="projects-page">
-      <section className="pj-inner">
-        <p className="pj-eyebrow">my work</p>
-        <h2 className="pj-title">projects</h2>
-        <p className="pj-sub">things i've built and run</p>
+    <main className="page">
+      <h2 className="page-title">projects</h2>
+      <p className="page-sub">things i've built and run</p>
 
-        <div className="pj-list">
-          {projects.map((p) => (
-            <ProjectCard key={p.name} p={p} />
-          ))}
-        </div>
-      </section>
-    </div>
+      <div className="entries">
+        {projects.map((p) => (
+          <ProjectEntry key={p.name} p={p} />
+        ))}
+      </div>
+    </main>
   );
 }

@@ -1,77 +1,109 @@
 :root {
-  --text: #f2f2f4;
-  --muted: #8d8d96;
+  /* colour: near-black under the silk background, one off-white, one grey. Status colours are the only hues. */
+  --bg: #050507;
+  --ink: #eeeef1;
+  --muted: #9b9ba6;
+  --faint: #666672;
+  --line: rgba(255, 255, 255, 0.12);
+  --line-strong: rgba(255, 255, 255, 0.28);
+  --glass: rgba(12, 12, 16, 0.55);
+
   --online: #23a55a;
   --idle: #f0b232;
   --dnd: #f23f43;
   --offline: #80848e;
   --ring: var(--offline);
-  --font: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  /* type: a light, soft serif for big moments; a plain grotesque for everything else */
+  --serif: "Fraunces", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  --sans: "Hanken Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  /* layout: every page shares one left edge and one measure */
+  --gutter: clamp(1.25rem, 5vw, 4rem);
+  --measure: 66rem;
 }
 :root[data-status="online"] { --ring: var(--online); }
 :root[data-status="idle"] { --ring: var(--idle); }
 :root[data-status="dnd"] { --ring: var(--dnd); }
 
 *, *::before, *::after { box-sizing: border-box; }
-html { color-scheme: dark; background: #000; }
+html { color-scheme: dark; background: var(--bg); }
 body {
   margin: 0;
   /* transparent on purpose: the fixed background (z-index -1) would be hidden behind a solid body */
   background: transparent;
-  color: var(--text);
-  font-family: var(--font);
+  color: var(--ink);
+  font-family: var(--sans);
   font-size: 1.0625rem;
-  line-height: 1.5;
+  line-height: 1.55;
+  font-synthesis: none;
   -webkit-font-smoothing: antialiased;
 }
-h1, p, ul { margin: 0; }
-ul { padding: 0; list-style: none; }
+h1, h2, h3, p, ul, ol { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+a { color: inherit; }
+img { max-width: 100%; }
+::selection { background: rgba(255, 255, 255, 0.22); }
+
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+  border-radius: 0.25rem;
+}
+
+/* ---------- home ---------- */
 
 .stage {
   min-height: 100vh;
   min-height: 100dvh;
-  display: grid;
-  place-items: center;
-  padding: 2rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 7rem 0 clamp(2.5rem, 7vh, 5rem);
 }
 
-.profile { display: grid; justify-items: center; text-align: center; gap: 0.75rem; max-width: 52rem; }
+.profile {
+  width: min(calc(100% - 2 * var(--gutter)), var(--measure));
+  margin: 0 auto;
+  display: grid;
+  justify-items: start;
+  gap: 1.75rem;
+}
 
 .avatar {
-  width: 7rem;
-  height: 7rem;
+  width: 4.5rem;
+  height: 4.5rem;
   border-radius: 50%;
   background: #17171a;
+  /* the ring is the presence colour */
+  box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--ring);
 }
 .avatar img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; }
 
-/* Display name: silver gradient with a slow highlight sweeping across */
 .name {
-  margin-top: 1.25rem;
-  font-weight: 800;
-  font-size: clamp(2.75rem, 9vw, 5.5rem);
-  line-height: 1.15;
+  font-family: var(--serif);
+  font-weight: 300;
+  font-size: clamp(3.5rem, 12.5vw, 10rem);
+  line-height: 0.95;
   letter-spacing: -0.04em;
-  padding: 0 0.05em 0.18em;
-  margin-bottom: -0.1em;
+  padding-bottom: 0.08em; /* keeps descenders from being clipped by line-height */
   overflow-wrap: anywhere;
   text-wrap: balance;
-  background: linear-gradient(100deg, #5d5d65 0%, #a9a9b1 30%, #ffffff 50%, #a9a9b1 70%, #5d5d65 100%);
-  background-size: 250% 100%;
-  background-position: 100% 0;
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  color: transparent;
-  animation: sheen 7s ease-in-out infinite alternate;
-}
-@keyframes sheen {
-  from { background-position: 100% 0; }
-  to { background-position: 0% 0; }
 }
 
-.presence { display: flex; align-items: center; gap: 0.55rem; font-weight: 500; }
-.dot { width: 0.65rem; height: 0.65rem; border-radius: 50%; background: var(--offline); }
+.live {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 1.25rem 2rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--line);
+}
+.status { display: grid; gap: 0.15rem; }
+.presence { display: flex; align-items: center; gap: 0.6rem; font-weight: 500; }
+.dot { width: 0.6rem; height: 0.6rem; border-radius: 50%; background: var(--offline); flex: none; }
 .dot[data-status="online"] { background: var(--online); }
 .dot[data-status="idle"] { background: var(--idle); }
 .dot[data-status="dnd"] { background: var(--dnd); }
@@ -79,11 +111,24 @@ ul { padding: 0; list-style: none; }
 .custom { color: var(--muted); }
 .custom img { width: 1.15rem; height: 1.15rem; vertical-align: -0.2em; margin-right: 0.35rem; }
 
-.badges { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.6rem; margin-top: 0.75rem; }
-.badges img { width: 1.9rem; height: 1.9rem; display: block; }
+.badges { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.badges img { width: 1.6rem; height: 1.6rem; display: block; }
 
-.notice { color: var(--muted); font-size: 0.95rem; }
+.notice { color: var(--muted); font-size: 0.95rem; max-width: 46ch; }
+
+/* The one moment of motion: the page assembles itself on first load. */
+@keyframes rise {
+  from { opacity: 0; transform: translateY(0.6rem); }
+}
+.avatar, .name, .live { animation: rise 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
+.name { animation-delay: 0.12s; }
+.live { animation-delay: 0.3s; }
+
+@media (max-width: 640px) {
+  /* the nav is a bottom bar here, so leave room under the status line */
+  .stage { padding: 3rem 0 7.5rem; }
+}
 
 @media (prefers-reduced-motion: reduce) {
-  .name { animation: none; background-position: 50% 0; }
+  .avatar, .name, .live { animation: none; }
 }

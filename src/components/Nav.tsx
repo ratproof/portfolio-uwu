@@ -1,4 +1,13 @@
-import type { ComponentType, MouseEvent, SVGProps } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ComponentType,
+  type MouseEvent,
+  type SVGProps,
+} from "react";
 import { navigate, pathFor, type Route } from "../hooks/useRoute";
 import { FolderIcon, HomeIcon, MusicIcon, SocialIcon } from "./icons";
 import "./nav.css";
@@ -25,20 +34,48 @@ function go(e: MouseEvent<HTMLAnchorElement>, to: Route) {
 }
 
 export function Nav({ route }: { route: Route }) {
+  const listRef = useRef<HTMLDivElement>(null);
+  // Where the sliding highlight sits, measured from the active link.
+  const [mark, setMark] = useState<{ x: number; w: number } | null>(null);
+
+  const measure = useCallback(() => {
+    const active = listRef.current?.querySelector<HTMLAnchorElement>('a[aria-current="page"]');
+    setMark(active ? { x: active.offsetLeft, w: active.offsetWidth } : null);
+  }, []);
+
+  useLayoutEffect(() => {
+    measure();
+  }, [route, measure]);
+
+  // Re-measure when the layout changes (resize, phone/desktop switch, web font arriving).
+  useEffect(() => {
+    window.addEventListener("resize", measure);
+    document.fonts?.ready.then(measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [measure]);
+
   return (
     <nav className="nav" aria-label="Main">
-      {ITEMS.map(({ id, label, Icon }) => (
-        <a
-          key={id}
-          href={pathFor(id)}
-          onClick={(e) => go(e, id)}
-          data-label={label}
-          aria-label={label}
-          aria-current={route === id ? "page" : undefined}
-        >
-          <Icon />
-        </a>
-      ))}
+      <div className="nav-list" ref={listRef}>
+        {mark && (
+          <span
+            className="nav-mark"
+            aria-hidden="true"
+            style={{ width: mark.w, transform: `translateX(${mark.x}px)` }}
+          />
+        )}
+        {ITEMS.map(({ id, label, Icon }) => (
+          <a
+            key={id}
+            href={pathFor(id)}
+            onClick={(e) => go(e, id)}
+            aria-current={route === id ? "page" : undefined}
+          >
+            <Icon />
+            <span>{label}</span>
+          </a>
+        ))}
+      </div>
     </nav>
   );
 }
