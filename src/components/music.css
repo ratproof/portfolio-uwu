@@ -1,7 +1,6 @@
-/* The music page scrolls inside its own container, so it doesn't depend on body styles. */
+/* The music page scrolls with the document like the other pages. */
 .page-scroll {
-  height: 100svh;
-  overflow-y: auto;
+  min-height: 100svh;
   box-sizing: border-box;
 }
 

@@ -27,7 +27,12 @@
 :root[data-status="dnd"] { --ring: var(--dnd); }
 
 *, *::before, *::after { box-sizing: border-box; }
-html { color-scheme: dark; background: var(--bg); }
+html {
+  color-scheme: dark;
+  background: var(--bg);
+  /* always reserve the scrollbar's space so the centred nav doesn't shift between short and long pages */
+  scrollbar-gutter: stable;
+}
 body {
   margin: 0;
   /* transparent on purpose: the fixed background (z-index -1) would be hidden behind a solid body */
