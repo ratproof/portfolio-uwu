@@ -27,7 +27,7 @@ export default function App() {
   return (
     <>
       {/* sits behind everything (z-index -1); body background is transparent so it shows through */}
-      <Silk style={{ position: "fixed", inset: 0, zIndex: -1, pointerEvents: "none" }} />
+      <Silk mouse={false} style={{ position: "fixed", inset: 0, zIndex: -1, pointerEvents: "none" }} />
       <Nav route={route} />
       {route === "music" ? (
         <Music />
