@@ -1,79 +1,136 @@
-/* Music-specific parts. Page frame and title come from pages.css. */
-
-.empty {
-  color: var(--muted);
+/* The music page scrolls inside its own container, so it doesn't depend on body styles. */
+.page-scroll {
+  height: 100svh;
+  overflow-y: auto;
+  box-sizing: border-box;
 }
 
-/* tabs: plain words on a hairline; the current one is underlined */
-.tabs {
+.music {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 2rem;
-  margin-bottom: 2.5rem;
-  border-bottom: 1px solid var(--line);
+  justify-content: center;
+  padding: 6.5rem 1.5rem 6rem; /* top clears the floating nav pill */
+  box-sizing: border-box;
+}
+.music-inner {
+  width: min(100%, 53rem);
+}
+
+.eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0 0 0.5rem;
+  font-size: 0.9rem;
+  opacity: 0.6;
+}
+.eyebrow::before {
+  content: "";
+  width: 1.25rem;
+  height: 1px;
+  background: currentColor;
+}
+.music-title {
+  margin: 0 0 1rem;
+  font-size: 2rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.music-sub {
+  margin: 0 0 2rem;
+  max-width: 16rem;
+  line-height: 1.5;
+  opacity: 0.65;
+}
+.music-sub.since {
+  max-width: none;
+  margin: 1rem 0 1.5rem;
+  font-size: 0.85rem;
+}
+.music-empty {
+  opacity: 0.6;
+}
+
+/* tabs */
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.25rem;
+  padding: 0.35rem;
+  margin-bottom: 2rem;
+  border-radius: 0.9rem;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.06);
 }
 .tabs button {
   appearance: none;
-  margin: 0 0 -1px;
-  padding: 0.75rem 0;
   border: 0;
-  border-bottom: 1px solid transparent;
+  padding: 0.8rem 0.5rem;
+  border-radius: 0.65rem;
   background: transparent;
-  color: var(--muted);
+  color: inherit;
   font: inherit;
-  font-weight: 500;
+  font-weight: 600;
+  opacity: 0.55;
   cursor: pointer;
-  transition: color 0.15s ease, border-color 0.15s ease;
+  transition: background 0.15s ease, opacity 0.15s ease;
 }
 .tabs button:hover {
-  color: var(--ink);
+  opacity: 0.85;
 }
-.tabs button[aria-selected="true"] {
-  color: var(--ink);
-  border-bottom-color: var(--ink);
+.tabs button.on {
+  background: rgba(0, 0, 0, 0.35);
+  opacity: 0.9;
 }
 
-/* albums: covers with their names underneath, always visible */
+/* album grid */
 .covers {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(11.5rem, 1fr));
-  gap: 2rem 1.5rem;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1rem;
 }
 .cover {
-  display: block;
-  min-width: 0;
-  text-decoration: none;
-}
-.art {
   position: relative;
-  display: block;
   aspect-ratio: 1;
+  border-radius: 0.75rem;
   overflow: hidden;
-  border-radius: 0.25rem;
-  background: #101016;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+  background: rgba(255, 255, 255, 0.06);
+  color: inherit;
+  text-decoration: none;
+  display: block;
 }
-.art img {
+.cover img {
   width: 100%;
   height: 100%;
   object-fit: cover;
   display: block;
+  transition: transform 0.25s ease;
 }
-.noart {
+.cover:hover img {
+  transform: scale(1.05);
+}
+.cover .noart {
   position: absolute;
   inset: 0;
   display: grid;
   place-items: center;
   padding: 0.75rem;
   text-align: center;
-  font-family: var(--serif);
-  font-size: 1.1rem;
-  color: var(--faint);
+  font-weight: 600;
+  opacity: 0.7;
 }
-.cap {
-  display: grid;
-  gap: 0.1rem;
-  margin-top: 0.7rem;
+.cover .cap {
+  position: absolute;
+  inset: auto 0 0 0;
+  padding: 1.5rem 0.75rem 0.65rem;
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.85));
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+.cover:hover .cap,
+.cover:focus-visible .cap {
+  opacity: 1;
 }
 .cap b,
 .cap i {
@@ -83,18 +140,11 @@
   text-overflow: ellipsis;
 }
 .cap b {
-  font-size: 0.95rem;
-  font-weight: 500;
+  font-size: 0.85rem;
 }
 .cap i {
-  font-size: 0.85rem;
-  color: var(--muted);
-}
-.cover:hover .cap b,
-.cover:focus-visible .cap b {
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 0.25em;
+  font-size: 0.75rem;
+  opacity: 0.75;
 }
 .skel {
   animation: pulse 1.4s ease-in-out infinite;
@@ -105,27 +155,39 @@
   }
 }
 
-/* tracks, favourites, top artists */
+/* track / favourite / artist lists */
 .rows {
-  border-top: 1px solid var(--line);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.35rem;
 }
 .rows a {
-  display: grid;
-  grid-template-columns: 2rem 3rem minmax(0, 1fr) auto;
+  display: flex;
   align-items: center;
   gap: 1rem;
-  padding: 0.75rem 0;
-  border-bottom: 1px solid var(--line);
+  padding: 0.75rem 1rem;
+  border-radius: 0.75rem;
+  background: rgba(255, 255, 255, 0.04);
+  color: inherit;
   text-decoration: none;
+  transition: background 0.15s ease;
+}
+.rows a:hover {
+  background: rgba(255, 255, 255, 0.09);
 }
 .rank {
-  color: var(--faint);
+  width: 1.5rem;
+  text-align: right;
+  opacity: 0.45;
   font-variant-numeric: tabular-nums;
 }
 .txt {
   display: flex;
   flex-direction: column;
   min-width: 0;
+  flex: 1;
 }
 .txt b,
 .txt i {
@@ -134,39 +196,61 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.txt b {
-  font-weight: 500;
-}
 .txt i {
-  font-size: 0.875rem;
-  color: var(--muted);
-}
-.rows a:hover .txt b,
-.rows a:focus-visible .txt b {
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 0.25em;
+  font-size: 0.85rem;
+  opacity: 0.65;
 }
 .plays {
-  color: var(--muted);
-  font-size: 0.875rem;
-  font-variant-numeric: tabular-nums;
+  font-size: 0.8rem;
+  opacity: 0.55;
   white-space: nowrap;
+}
+
+/* stats */
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1rem;
+}
+.stat {
+  padding: 1.25rem 1rem;
+  border-radius: 0.75rem;
+  background: rgba(255, 255, 255, 0.05);
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+.stat b {
+  font-size: 1.6rem;
+  font-variant-numeric: tabular-nums;
+}
+.stat i {
+  font-style: normal;
+  font-size: 0.8rem;
+  opacity: 0.6;
+}
+.mini {
+  margin: 0 0 0.75rem;
+  font-size: 0.85rem;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  opacity: 0.55;
 }
 
 /* cover / artist thumbnails in the lists */
 .thumb {
+  flex: none;
   width: 3rem;
   height: 3rem;
-  border-radius: 0.25rem;
+  border-radius: 0.5rem;
   overflow: hidden;
   display: grid;
   place-items: center;
-  background: #101016;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07);
-  font-family: var(--serif);
-  color: var(--faint);
+  background: rgba(255, 255, 255, 0.08);
+  font-weight: 700;
   text-transform: uppercase;
+  opacity: 0.95;
 }
 .thumb.round {
   border-radius: 50%;
@@ -177,55 +261,25 @@
   object-fit: cover;
   display: block;
 }
-
-/* stats: the numbers are the content, so they get the big serif */
-.stat-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 1.5rem;
-  padding: 0 0 1.75rem; /* the tab hairline above already divides this section */
-}
-.stat {
-  display: grid;
-  gap: 0.2rem;
-}
-.stat b {
-  font-family: var(--serif);
-  font-weight: 300;
-  font-size: clamp(2.25rem, 6vw, 4rem);
-  line-height: 1;
-  letter-spacing: -0.03em;
-  font-variant-numeric: tabular-nums;
-}
-.stat i {
-  font-style: normal;
-  font-size: 0.9rem;
-  color: var(--muted);
-}
-.since {
-  margin-bottom: 3.5rem;
-  color: var(--muted);
-  font-size: 0.95rem;
-}
-.subhead {
-  margin-bottom: 1.25rem;
-  font-family: var(--serif);
-  font-weight: 400;
-  font-size: 1.75rem;
-  letter-spacing: -0.02em;
+.rows a {
+  padding: 0.6rem 1rem;
 }
 
 @media (max-width: 640px) {
+  .page-scroll {
+    padding-bottom: 5.5rem; /* clears the bottom nav bar */
+  }
+  .music {
+    padding-top: 3rem;
+  }
   .covers {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1.5rem 1rem;
+    grid-template-columns: repeat(2, 1fr);
   }
   .stat-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    row-gap: 2rem;
+    grid-template-columns: repeat(2, 1fr);
   }
-  .rows a {
-    grid-template-columns: 1.5rem 3rem minmax(0, 1fr) auto;
-    gap: 0.75rem;
+  .tabs button {
+    padding: 0.7rem 0.25rem;
+    font-size: 0.85rem;
   }
 }
