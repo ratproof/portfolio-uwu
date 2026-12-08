@@ -27,7 +27,12 @@ export default function App() {
   return (
     <>
       {/* sits behind everything (z-index -1); body background is transparent so it shows through */}
-      <Silk mouse={false} style={{ position: "fixed", inset: 0, zIndex: -1, pointerEvents: "none" }} />
+      <Silk
+        mouse={false}
+        // 100lvh = the tallest the screen gets, so the background doesn't resize when a phone's
+        // address bar slides in and out (browsers without lvh ignore it and use inset: 0)
+        style={{ position: "fixed", inset: 0, height: "100lvh", zIndex: -1, pointerEvents: "none" }}
+      />
       <Nav route={route} />
       {route === "music" ? (
         <Music />

@@ -176,7 +176,9 @@ export default function Silk({
       const cssW = Math.max(1, rect.width);
       const cssH = Math.max(1, rect.height);
       // The fabric is soft, so rendering at 1x (or less on huge screens) is plenty.
-      const ratio = Math.min(1, Math.sqrt(PIXEL_BUDGET / (cssW * cssH)));
+      // Phones render at 0.6x and get scaled up smoothly: far less GPU work, no visible difference.
+      const small = window.matchMedia("(max-width: 700px)").matches ? 0.6 : 1;
+      const ratio = Math.min(small, Math.sqrt(PIXEL_BUDGET / (cssW * cssH)));
       const w = Math.max(1, Math.round(cssW * ratio));
       const h = Math.max(1, Math.round(cssH * ratio));
       if (canvas.width !== w || canvas.height !== h) {

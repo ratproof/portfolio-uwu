@@ -71,6 +71,10 @@
   .nav {
     top: auto;
     bottom: max(0.75rem, env(safe-area-inset-bottom));
+    /* blurring a live animation behind the bar flickers on phones, so use a more solid fill instead */
+    background: rgba(12, 12, 16, 0.86);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
   .nav.is-hidden:not(:focus-within) {
     transform: translate(-50%, 220%);
