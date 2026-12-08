@@ -26,6 +26,9 @@ const ITEMS: Item[] = [
   { id: "social", label: "Social", Icon: SocialIcon },
 ];
 
+// Scroll further than this (px) and the nav slides away; back at the top it returns.
+const HIDE_AFTER = 120;
+
 function go(e: MouseEvent<HTMLAnchorElement>, to: Route) {
   // let ctrl/cmd/shift-click and middle-click open a new tab as usual
   if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
@@ -37,6 +40,14 @@ export function Nav({ route }: { route: Route }) {
   const listRef = useRef<HTMLDivElement>(null);
   // Where the sliding highlight sits, measured from the active link.
   const [mark, setMark] = useState<{ x: number; w: number } | null>(null);
+  const [hidden, setHidden] = useState(false);
+
+  useEffect(() => {
+    const update = () => setHidden(window.scrollY > HIDE_AFTER);
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    return () => window.removeEventListener("scroll", update);
+  }, [route]);
 
   const measure = useCallback(() => {
     const active = listRef.current?.querySelector<HTMLAnchorElement>('a[aria-current="page"]');
@@ -55,7 +66,7 @@ export function Nav({ route }: { route: Route }) {
   }, [measure]);
 
   return (
-    <nav className="nav" aria-label="Main">
+    <nav className={hidden ? "nav is-hidden" : "nav"} aria-label="Main">
       <div className="nav-list" ref={listRef}>
         {mark && (
           <span
