@@ -14,9 +14,9 @@
   --offline: #80848e;
   --ring: var(--offline);
 
-  /* type: a light, soft serif for big moments; a plain grotesque for everything else */
-  --serif: "Fraunces", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
-  --sans: "Hanken Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* type: Inter throughout; big headings use its light weight */
+  --sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --serif: var(--sans);
 
   /* layout: every page shares one left edge and one measure */
   --gutter: clamp(1.25rem, 5vw, 4rem);
