@@ -103,3 +103,29 @@ export function WspIcon(props: SVGProps<SVGSVGElement>) {
     </Svg>
   );
 }
+
+// ---- Listen along ----
+
+export function PlayIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Svg {...props} fill="currentColor">
+      <path d="M8 5.6v12.8L18.4 12Z" />
+    </Svg>
+  );
+}
+
+export function StopIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Svg {...props} fill="currentColor">
+      <path d="M7.5 7.5h9v9h-9Z" />
+    </Svg>
+  );
+}
+
+export function VolumeIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Svg {...props}>
+      <path d="M4 9.5v5h3.2l4.8 4v-13l-4.8 4ZM15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11" />
+    </Svg>
+  );
+}

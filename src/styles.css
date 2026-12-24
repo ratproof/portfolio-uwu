@@ -222,6 +222,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .doing + .doing { margin-top: 0.6rem; }
 .doing .glow { inset: -60% auto auto -15%; width: 130%; height: 220%; filter: blur(36px) saturate(1.4); opacity: 0.35; }
 .doing-art { width: 4rem; height: 4rem; border-radius: 0.55rem; object-fit: cover; }
+.song:has(.listen) { grid-template-columns: auto minmax(0, 1fr) auto; }
 .doing-text { grid-column: 2; display: grid; font-size: 0.92rem; line-height: 1.4; color: var(--on-accent); }
 .doing-text:first-child { grid-column: 1 / -1; padding: 0 0.25rem; } /* no picture */
 .doing-text > * { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
@@ -323,6 +324,53 @@ a:hover > .arrow, a:hover > * > .arrow { color: var(--ink); transform: translate
 .stats dt { font-size: 0.85rem; color: var(--muted); }
 .stats dd { margin: 0; font-size: 1.35rem; font-weight: 600; line-height: 1.2; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 
+/* ---------- listen along ---------- */
+
+.listen {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.35rem 0.85rem 0.35rem 0.6rem;
+  border-radius: 999px;
+  background: var(--raised-2);
+  font-size: 0.88rem;
+  font-weight: 500;
+  line-height: 1.3;
+  white-space: nowrap;
+  transition: background 0.15s ease;
+}
+.listen:hover { background: rgb(255 255 255 / 0.18); }
+.listen svg { width: 1.1rem; height: 1.1rem; }
+.listen-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; margin-top: 0.75rem; }
+.listen-note { font-size: 0.88rem; color: var(--muted); }
+
+.volume { display: flex; align-items: center; gap: 0.5rem; color: var(--muted); }
+.volume input {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 4.75rem;
+  height: 3px;
+  margin: 0;
+  border-radius: 2px;
+  background: linear-gradient(var(--ink), var(--ink)) no-repeat rgb(255 255 255 / 0.18);
+  cursor: pointer;
+}
+.volume input::-webkit-slider-thumb { -webkit-appearance: none; width: 11px; height: 11px; border-radius: 50%; background: var(--ink); }
+.volume input::-moz-range-thumb { width: 11px; height: 11px; border: 0; border-radius: 50%; background: var(--ink); }
+/* phones only let their own volume buttons change it */
+@media (pointer: coarse) { .volume { display: none; } }
+
+/* YouTube asks for a player of at least 200 by 200 pixels */
+.now-cover { position: relative; transition: width 0.5s cubic-bezier(0.3, 0.8, 0.2, 1), height 0.5s cubic-bezier(0.3, 0.8, 0.2, 1); }
+.now-cover[data-video] { width: 22.25rem; height: 12.55rem; }
+.now-video { position: absolute; inset: 0; background: #000; transition: opacity 0.4s ease; }
+.now-video:is([data-state="loading"], [data-state="missing"], [data-state="waiting"]) { opacity: 0; pointer-events: none; }
+.now-video iframe { display: block; width: 100%; height: 100%; border: 0; }
+@media (max-width: 1120px) {
+  .now:has([data-video]) { grid-template-columns: minmax(0, 1fr); }
+  .now:has([data-video]) .stats { order: 1; grid-template-columns: repeat(4, auto); justify-content: space-between; padding: 0; }
+}
+
 .tabs { position: relative; display: flex; width: max-content; max-width: 100%; margin: 2rem 0 1.25rem; padding: 0; }
 .tabs button { position: relative; height: 2.4rem; padding: 0 1.1rem; border-radius: 999px; font-size: 0.98rem; font-weight: 500; color: var(--muted); transition: color 0.2s ease; }
 .tabs button:hover, .tabs button[aria-selected="true"] { color: var(--ink); }
@@ -412,9 +460,11 @@ a:hover > .arrow, a:hover > * > .arrow { color: var(--ink); transform: translate
 
   .now { padding: 1.1rem; }
   .now-cover { width: 5.5rem; height: 5.5rem; }
+  .now-track:has([data-video]) { flex-direction: column; align-items: stretch; }
+  .now-cover[data-video] { width: 100%; }
   .now-text h2 { font-size: 1.3rem; }
   .lyrics li { font-size: 1.2rem; }
-  .stats { grid-template-columns: repeat(2, 1fr); }
+  .stats, .now:has([data-video]) .stats { grid-template-columns: repeat(2, 1fr); }
   .tabs { width: 100%; justify-content: space-between; }
   .tabs button { padding: 0 0.85rem; }
   .tracks { grid-auto-flow: row; grid-template-rows: none; grid-template-columns: minmax(0, 1fr); }

@@ -1,6 +1,8 @@
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 
+declare const process: { env: Record<string, string | undefined> };
+
 // Puts the script and styles inside index.html, so the site always arrives in one piece.
 // As separate files, someone loading the page while a new version went live could get the new page
 // but not its stylesheet, and Cloudflare then had their browser remember that for 4 hours.
@@ -37,6 +39,8 @@ function inlineAssets(): Plugin {
 
 export default defineConfig({
   plugins: [react(), inlineAssets()],
+  // "listen along" needs a YouTube key on the server (api/youtube.ts), so hide its button without one
+  define: { __LISTEN__: JSON.stringify(Boolean(process.env.YOUTUBE_API_KEY)) },
   server: {
     proxy: {
       // Browser can't hit Discord / t.me directly (CORS); proxy in dev.
