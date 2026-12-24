@@ -33,7 +33,7 @@ export default function App() {
       ) : route === "music" ? (
         <Music />
       ) : route === "social" ? (
-        <Social user={data?.discord_user ?? null} />
+        <Social data={data} />
       ) : (
         <Home data={data} state={state} badges={badges} />
       )}

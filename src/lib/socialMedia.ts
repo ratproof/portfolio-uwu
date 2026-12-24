@@ -38,6 +38,19 @@ export async function fetchDiscordBanner(inviteCode: string): Promise<Banner | n
   return null;
 }
 
+export type ServerCounts = { members: number; online: number };
+
+/** How many people are in the server behind a Discord invite, and how many are online. */
+export async function fetchServerCounts(invite: string): Promise<ServerCounts | null> {
+  const code = invite.split("/").pop() ?? "";
+  const res = await fetch(`/api/discord/invites/${encodeURIComponent(code)}?with_counts=true`);
+  if (!res.ok) return null;
+  const data = await res.json();
+  const members = Number(data.approximate_member_count);
+  const online = Number(data.approximate_presence_count);
+  return members > 0 && online >= 0 ? { members, online } : null;
+}
+
 /** Scrape the public t.me page for the channel/user photo. */
 export async function fetchTelegramIcon(username: string): Promise<Banner | null> {
   const res = await fetch(`/api/telegram/${encodeURIComponent(username)}`);

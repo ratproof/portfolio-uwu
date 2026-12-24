@@ -5,8 +5,9 @@ export type SocialLink = {
   handle?: string;
   url: string;
   description: string;
-  /** Static banner URL (used as-is, e.g. wsp OG image). */
+  /** Static picture (a link, or a file in public/). Shown as a wide banner, or as a small square with `square`. */
   image?: string;
+  square?: boolean;
   /** Fetch a live banner/icon at runtime via the /api proxies. */
   fetch?: "discord" | "telegram";
   /** Invite code (discord) or @username without @ (telegram). */
@@ -22,6 +23,14 @@ export const socials: SocialLink[] = [
     url: "https://wsp.baby/21",
     description: "bright dreams on wsp.baby",
     image: "https://wsp.baby/embeds/og/21",
+  },
+  {
+    name: "vyrn",
+    handle: "/1",
+    url: "https://vyrn.lol/1",
+    description: "first & only 1 letter page",
+    image: "/social/vyrn.webp",
+    square: true,
   },
   {
     name: "Telegram",

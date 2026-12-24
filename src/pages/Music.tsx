@@ -33,8 +33,8 @@ function NowPlaying({ stats }: { stats: Stats | undefined }) {
   const since = stats?.since ? ` since ${new Date(stats.since * 1000).getFullYear()}` : "";
 
   return (
-    <section className="now" aria-label="Now playing">
-      {track?.image && <img className="now-glow" src={track.image} alt="" />}
+    <section className="glass now" aria-label="Now playing">
+      {track?.image && <img className="glow" src={track.image} alt="" />}
       <div className="now-track">
         <span className="now-cover">{track?.image && <img src={track.image} alt="" />}</span>
         {track && (
@@ -153,7 +153,7 @@ export function Music() {
   };
 
   return (
-    <main className="page music wrap">
+    <main className="page wrap">
       <header className="page-head">
         <h1>music</h1>
         <p>{PERIOD[lastfm.period] ?? PERIOD["1month"]}</p>

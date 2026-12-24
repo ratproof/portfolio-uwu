@@ -70,6 +70,15 @@ export function StainIcon(props: SVGProps<SVGSVGElement>) {
   );
 }
 
+// Points up and out: opens another site.
+export function ArrowIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Svg {...props} className="arrow">
+      <path d="M7.5 16.5 16.5 7.5M9 7.5h7.5V15" />
+    </Svg>
+  );
+}
+
 export function DiscordIcon(props: SVGProps<SVGSVGElement>) {
   return (
     <Svg {...props} stroke="none" fill="currentColor">

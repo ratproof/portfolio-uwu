@@ -4,12 +4,12 @@ import type { SocialLink } from "../lib/social";
 
 export function useSocialBanner(s: SocialLink): Banner | null {
   const [banner, setBanner] = useState<Banner | null>(
-    s.image ? { url: s.image, fit: "cover" } : null,
+    s.image ? { url: s.image, fit: s.square ? "icon" : "cover" } : null,
   );
 
   useEffect(() => {
     if (s.image) {
-      setBanner({ url: s.image, fit: "cover" });
+      setBanner({ url: s.image, fit: s.square ? "icon" : "cover" });
       return;
     }
     if (!s.fetch || !s.fetchId) {
@@ -34,7 +34,7 @@ export function useSocialBanner(s: SocialLink): Banner | null {
     return () => {
       cancelled = true;
     };
-  }, [s.image, s.fetch, s.fetchId]);
+  }, [s.image, s.square, s.fetch, s.fetchId]);
 
   return banner;
 }

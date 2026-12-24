@@ -1,13 +1,19 @@
 import { useState } from "react";
-import { StainIcon } from "../components/icons";
+import { ArrowIcon, StainIcon } from "../components/icons";
+import { useServerCounts } from "../hooks/useServerCounts";
 import { projects, withProtocol, type Project } from "../lib/projects";
 
-function ProjectEntry({ p }: { p: Project }) {
+const nf = new Intl.NumberFormat("en");
+
+function ProjectCard({ p }: { p: Project }) {
   const [broken, setBroken] = useState(false);
   const [iconBroken, setIconBroken] = useState(false);
+  const counts = useServerCounts(p.invite);
+  const image = p.image && !broken ? p.image : null;
 
   return (
-    <article className="project">
+    <article className="glass project">
+      {image && <img className="glow" src={image} alt="" />}
       <div className="project-text">
         <h2>
           {p.icon && !iconBroken ? (
@@ -18,16 +24,22 @@ function ProjectEntry({ p }: { p: Project }) {
           {p.name}
         </h2>
         <p>{p.description}</p>
+        {counts && (
+          <dl className="stats">
+            <div><dt>in the server</dt><dd>{nf.format(counts.members)}</dd></div>
+            <div><dt><span className="dot" data-status="online" />online now</dt><dd>{nf.format(counts.online)}</dd></div>
+          </dl>
+        )}
         <div className="project-links">
           <a className="button" href={withProtocol(p.url)} target="_blank" rel="noreferrer">
             view project
           </a>
-          <a className="text-link" href={withProtocol(p.invite)} target="_blank" rel="noreferrer">
+          <a className="button quiet" href={withProtocol(p.invite)} target="_blank" rel="noreferrer">
             join server
           </a>
         </div>
       </div>
-      {p.image && !broken && (
+      {image && (
         <a
           className="project-shot"
           href={withProtocol(p.url)}
@@ -36,7 +48,8 @@ function ProjectEntry({ p }: { p: Project }) {
           tabIndex={-1}
           aria-hidden="true"
         >
-          <img src={p.image} alt="" loading="lazy" onError={() => setBroken(true)} />
+          <img src={image} alt="" onError={() => setBroken(true)} />
+          <ArrowIcon />
         </a>
       )}
     </article>
@@ -50,9 +63,11 @@ export function Projects() {
         <h1>projects</h1>
         <p>things i've built and run</p>
       </header>
-      {projects.map((p) => (
-        <ProjectEntry key={p.name} p={p} />
-      ))}
+      <div className="projects">
+        {projects.map((p) => (
+          <ProjectCard key={p.name} p={p} />
+        ))}
+      </div>
     </main>
   );
 }
