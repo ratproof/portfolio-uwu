@@ -12,14 +12,14 @@ function ProjectCard({ p }: { p: Project }) {
   const image = p.image && !broken ? p.image : null;
 
   return (
-    <article className="glass project">
+    <article className={image ? "glass project" : "glass project wide"}>
       {image && <img className="glow" src={image} alt="" />}
       <div className="project-text">
         <h2>
           {p.icon && !iconBroken ? (
             <img src={p.icon} alt="" onError={() => setIconBroken(true)} />
           ) : (
-            <StainIcon />
+            p.name === "stains" && <StainIcon />
           )}
           {p.name}
         </h2>
