@@ -1,6 +1,7 @@
-import { useState, type CSSProperties, type KeyboardEvent } from "react";
+import { useEffect, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { Thumb } from "../components/Thumb";
 import { useLastfm, useNowPlaying, type Item, type Stats, type TopArtist } from "../hooks/useLastfm";
+import { useCoverColor } from "../hooks/useCoverColor";
 import { useMark } from "../hooks/useMark";
 import { lastfm } from "../lastfmConfig";
 import type { SpotifyData } from "../lib/lanyard";
@@ -29,8 +30,22 @@ function ago(unixSeconds: number): string {
   return `${days} ${days === 1 ? "day" : "days"} ago`;
 }
 
-function NowPlaying({ stats, spotify }: { stats: Stats | undefined; spotify: SpotifyData | null }) {
+type Tint = (color: string | null) => void;
+
+function NowPlaying({
+  stats,
+  spotify,
+  onTint,
+}: {
+  stats: Stats | undefined;
+  spotify: SpotifyData | null;
+  onTint: Tint;
+}) {
   const track = useNowPlaying(spotify);
+  const color = useCoverColor(track?.image ?? null);
+  useEffect(() => onTint(color), [color, onTint]);
+  useEffect(() => () => onTint(null), [onTint]); // back to normal when you leave the page
+
   const since = stats?.since ? ` since ${new Date(stats.since * 1000).getFullYear()}` : "";
 
   return (
@@ -140,7 +155,7 @@ function Artists({ items }: { items: TopArtist[] }) {
   );
 }
 
-export function Music({ spotify }: { spotify: SpotifyData | null }) {
+export function Music({ spotify, onTint }: { spotify: SpotifyData | null; onTint: Tint }) {
   const { data, error } = useLastfm();
   const [tab, setTab] = useState<Tab>("tracks");
   const { ref, style } = useMark<HTMLDivElement>(tab);
@@ -166,7 +181,7 @@ export function Music({ spotify }: { spotify: SpotifyData | null }) {
         <p className="empty">Couldn't load Last.fm: {error}</p>
       ) : (
         <>
-          <NowPlaying stats={data?.stats} spotify={spotify} />
+          <NowPlaying stats={data?.stats} spotify={spotify} onTint={onTint} />
 
           <div className="tabs" role="tablist" aria-label="Music" ref={ref} onKeyDown={onKeyDown}>
             <span className="mark" style={style} aria-hidden="true" />

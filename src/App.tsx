@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { config } from "./config";
 import { useLanyard } from "./hooks/useLanyard";
 import { useBadges } from "./hooks/useProfile";
@@ -12,6 +13,8 @@ import { Social } from "./pages/Social";
 
 export default function App() {
   const route = useRoute();
+  // the music page colours the silk with the cover of what's playing
+  const [tint, setTint] = useState<string | null>(null);
   const { data, state } = useLanyard(config.discordId);
   const profileBadges = useBadges(config.discordId);
   const badges = profileBadges.length
@@ -23,6 +26,7 @@ export default function App() {
       {/* sits behind everything (z-index -1); the body has no background so it shows through */}
       <Silk
         mouse={false}
+        color={tint ?? undefined}
         // 100lvh = the tallest the screen gets, so the background doesn't resize when a phone's
         // address bar slides in and out (browsers without lvh ignore it and use inset: 0)
         style={{ position: "fixed", inset: 0, height: "100lvh", zIndex: -1, pointerEvents: "none" }}
@@ -31,7 +35,7 @@ export default function App() {
       {route === "projects" ? (
         <Projects />
       ) : route === "music" ? (
-        <Music spotify={data?.spotify ?? null} />
+        <Music spotify={data?.spotify ?? null} onTint={setTint} />
       ) : route === "social" ? (
         <Social data={data} />
       ) : (

@@ -144,6 +144,10 @@ export default function Silk({
   const props = useRef({ color, intensity, speed, mouse });
   props.current = { color, intensity, speed, mouse };
 
+  // With reduced motion there's no loop to pick up a new colour, so draw it once by hand.
+  const redraw = useRef<(() => void) | null>(null);
+  useEffect(() => redraw.current?.(), [color]);
+
   useEffect(() => {
     const container = containerRef.current;
     const canvas = canvasRef.current;
@@ -164,6 +168,7 @@ export default function Silk({
     const size = { w: 1, h: 1 };
     const pointer = { x: 0, y: 0, inside: false };
     const light = { x: 0.3, y: 0.1 };
+    let tint = parseColor(props.current.color);
     let time = Math.random() * 40;
     let raf = 0;
     let last = 0;
@@ -191,14 +196,13 @@ export default function Silk({
 
     const draw = () => {
       const p = props.current;
-      const [r, g, b] = parseColor(p.color);
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.useProgram(shader.program);
       gl.bindVertexArray(vao);
       gl.uniform2f(shader.loc.uResolution, canvas.width, canvas.height);
       gl.uniform1f(shader.loc.uTime, time);
       gl.uniform2f(shader.loc.uLight, light.x, light.y);
-      gl.uniform3f(shader.loc.uColor, r, g, b);
+      gl.uniform3f(shader.loc.uColor, ...tint);
       gl.uniform1f(shader.loc.uIntensity, p.intensity);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     };
@@ -221,6 +225,11 @@ export default function Silk({
       const follow = 1 - Math.exp(-dt * (pointer.inside ? 5 : 1.5));
       light.x += (tx - light.x) * follow;
       light.y += (ty - light.y) * follow;
+
+      // A new colour fades in over a couple of seconds.
+      const target = parseColor(p.color);
+      const fade = 1 - Math.exp(-dt * 1.8);
+      tint = tint.map((c, i) => c + (target[i] - c) * fade) as typeof tint;
 
       draw();
       if (visible && pageVisible) raf = requestAnimationFrame(frame);
@@ -278,8 +287,15 @@ export default function Silk({
 
     resize();
     start();
+    if (reduced) {
+      redraw.current = () => {
+        tint = parseColor(props.current.color);
+        if (!lost) draw();
+      };
+    }
 
     return () => {
+      redraw.current = null;
       cancelAnimationFrame(raf);
       resizeObserver.disconnect();
       intersection.disconnect();
