@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { lastfm } from "../lastfmConfig";
 import { trackCover } from "../lib/art";
+import type { SpotifyData } from "../lib/lanyard";
 import { spotifyLookup } from "../lib/spotify";
 
 export type Item = {
@@ -36,7 +37,7 @@ const PLACEHOLDERS = [
   "c6f59c1e5e7240a4c0d427abd71f3dbb",
 ];
 
-async function call(method: string, extra: Record<string, string> = {}) {
+async function call(method: string, extra: Record<string, string> = {}, signal?: AbortSignal) {
   const params = new URLSearchParams({
     method,
     user: lastfm.user,
@@ -44,7 +45,7 @@ async function call(method: string, extra: Record<string, string> = {}) {
     format: "json",
     ...extra,
   });
-  const res = await fetch(`https://ws.audioscrobbler.com/2.0/?${params.toString()}`);
+  const res = await fetch(`https://ws.audioscrobbler.com/2.0/?${params.toString()}`, { signal });
   const json = await res.json();
   if (!res.ok || json.error) throw new Error(json.message ?? `Last.fm error ${res.status}`);
   return json;
@@ -108,46 +109,109 @@ export type RecentTrack = {
   image: string | null;
   playing: boolean;
   at: number | null; // unix seconds, when it was played
+  scrobbles: number | null; // your total, which goes up as songs finish
 };
 
-const REFRESH = 30_000;
+// Last.fm can't tell the page when a song starts, so ask it every second. That's well inside its
+// limit of 5 requests a second, and it only happens while the music page is on screen.
+const POLL = 1000;
 
-/** What's playing right now, or the last thing that was. Checks again every 30 seconds. */
-export function useRecentTrack(): RecentTrack | null {
-  const [track, setTrack] = useState<RecentTrack | null>(null);
+// Remembered between visits to the page, so the card is never empty when you come back to it.
+let latest: RecentTrack | null = null;
+
+/**
+ * What's playing right now, or the last thing that was.
+ * Discord sends song changes the instant they happen, so it wins when it shares your Spotify
+ * (Discord settings > Connections > Spotify > display as status). Otherwise it's Last.fm.
+ */
+export function useNowPlaying(spotify: SpotifyData | null): RecentTrack | null {
+  const recent = useRecentTrack();
+  if (!spotify) return recent;
+  return {
+    name: spotify.song,
+    artist: spotify.artist.replace(/; /g, ", "),
+    url: `https://open.spotify.com/track/${spotify.track_id}`,
+    image: spotify.album_art_url,
+    playing: true,
+    at: null,
+    scrobbles: recent?.scrobbles ?? null,
+  };
+}
+
+/** The latest track on Last.fm, checked every second. */
+function useRecentTrack(): RecentTrack | null {
+  const [track, setTrack] = useState<RecentTrack | null>(latest);
 
   useEffect(() => {
-    let cancelled = false;
+    let stopped = false;
+    let busy = false;
+    let fails = 0;
+    let shown = "";
+    let timer: number | undefined;
 
-    const load = async () => {
-      if (document.visibilityState === "hidden") return;
-      const json = await call("user.getrecenttracks", { limit: "1" });
+    const show = (next: RecentTrack) => {
+      latest = next;
+      if (!stopped) setTrack(next);
+    };
+
+    const check = async () => {
+      // give up on a stuck request so it can't hold up the next ones
+      const signal = AbortSignal.timeout?.(8000);
+      const json = await call("user.getrecenttracks", { limit: "1" }, signal);
       const list = json.recenttracks?.track;
       const x = Array.isArray(list) ? list[0] : list;
-      if (!x) return;
+      if (!x || stopped) return;
+
       const name = String(x.name ?? "");
       const artist = String(x.artist?.["#text"] ?? "");
-      const hit = await spotifyLookup("track", name, artist);
-      const image = hit?.image ?? pickImage(x.image) ?? (await trackCover(artist, name));
-      const at = Number(x.date?.uts);
-      if (cancelled) return;
-      setTrack({
-        name,
-        artist,
-        url: hit?.url ?? spotifyUrl("tracks", name, artist),
-        image,
-        playing: x["@attr"]?.nowplaying === "true",
-        at: Number.isFinite(at) ? at : null,
+      const playing = x["@attr"]?.nowplaying === "true";
+      const at = Number(x.date?.uts) || null;
+      const scrobbles = Number(json.recenttracks["@attr"]?.total) || null;
+
+      // Only redraw when something changed. The minute keeps "5 min ago" counting up.
+      const minute = playing ? "" : Math.floor(Date.now() / 60_000);
+      const key = [name, artist, playing, at, scrobbles, minute].join("|");
+      if (key === shown) return;
+      shown = key;
+
+      // Show the song straight away, then fill in what has to be looked up.
+      const isSame = (t: RecentTrack | null) => t?.name === name && t.artist === artist;
+      const before = isSame(latest) ? latest : null;
+      const cover = before?.image ?? pickImage(x.image);
+      const url = before?.url ?? spotifyUrl("tracks", name, artist);
+      show({ name, artist, url, image: cover, playing, at, scrobbles });
+
+      void spotifyLookup("track", name, artist).then(async (hit) => {
+        const image = cover ?? hit?.image ?? (await trackCover(artist, name));
+        // the next song may have started by now
+        if (latest && isSame(latest)) show({ ...latest, url: hit?.url ?? latest.url, image });
       });
     };
 
-    // It's an extra, so if Last.fm doesn't answer just keep what's there.
-    const refresh = () => void load().catch(() => {});
-    refresh();
-    const timer = window.setInterval(refresh, REFRESH);
+    const loop = async () => {
+      window.clearTimeout(timer);
+      if (busy || stopped || document.hidden) return;
+      busy = true;
+      const started = Date.now();
+      try {
+        await check();
+        fails = 0;
+      } catch {
+        // Keep what's there and ask less and less often until Last.fm answers again.
+        fails += 1;
+      }
+      busy = false;
+      const wait = Math.min(POLL * 2 ** fails, 30_000) - (Date.now() - started);
+      if (!stopped) timer = window.setTimeout(loop, Math.max(wait, 250));
+    };
+
+    void loop();
+    // It pauses in a background tab and catches up the moment you're back.
+    document.addEventListener("visibilitychange", loop);
     return () => {
-      cancelled = true;
-      window.clearInterval(timer);
+      stopped = true;
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", loop);
     };
   }, []);
 

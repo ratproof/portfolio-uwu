@@ -31,7 +31,7 @@ export default function App() {
       {route === "projects" ? (
         <Projects />
       ) : route === "music" ? (
-        <Music />
+        <Music spotify={data?.spotify ?? null} />
       ) : route === "social" ? (
         <Social data={data} />
       ) : (

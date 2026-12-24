@@ -1,8 +1,9 @@
 import { useState, type CSSProperties, type KeyboardEvent } from "react";
 import { Thumb } from "../components/Thumb";
-import { useLastfm, useRecentTrack, type Item, type Stats, type TopArtist } from "../hooks/useLastfm";
+import { useLastfm, useNowPlaying, type Item, type Stats, type TopArtist } from "../hooks/useLastfm";
 import { useMark } from "../hooks/useMark";
 import { lastfm } from "../lastfmConfig";
+import type { SpotifyData } from "../lib/lanyard";
 
 const nf = new Intl.NumberFormat("en");
 
@@ -28,17 +29,19 @@ function ago(unixSeconds: number): string {
   return `${days} ${days === 1 ? "day" : "days"} ago`;
 }
 
-function NowPlaying({ stats }: { stats: Stats | undefined }) {
-  const track = useRecentTrack();
+function NowPlaying({ stats, spotify }: { stats: Stats | undefined; spotify: SpotifyData | null }) {
+  const track = useNowPlaying(spotify);
   const since = stats?.since ? ` since ${new Date(stats.since * 1000).getFullYear()}` : "";
 
   return (
     <section className="glass now" aria-label="Now playing">
-      {track?.image && <img className="glow" src={track.image} alt="" />}
+      {track?.image && <img key={track.image} className="glow" src={track.image} alt="" />}
       <div className="now-track">
-        <span className="now-cover">{track?.image && <img src={track.image} alt="" />}</span>
+        <span className="now-cover">
+          {track?.image && <img key={track.image} src={track.image} alt="" />}
+        </span>
         {track && (
-          <div className="now-text">
+          <div className="now-text" key={`${track.name}|${track.artist}`}>
             <p className="now-label">
               {track.playing ? (
                 <>
@@ -58,7 +61,7 @@ function NowPlaying({ stats }: { stats: Stats | undefined }) {
       </div>
       {stats && (
         <dl className="stats">
-          <div><dt>scrobbles{since}</dt><dd>{nf.format(stats.scrobbles)}</dd></div>
+          <div><dt>scrobbles{since}</dt><dd>{nf.format(track?.scrobbles ?? stats.scrobbles)}</dd></div>
           <div><dt>artists</dt><dd>{nf.format(stats.artists)}</dd></div>
           <div><dt>albums</dt><dd>{nf.format(stats.albums)}</dd></div>
           <div><dt>tracks</dt><dd>{nf.format(stats.tracks)}</dd></div>
@@ -137,7 +140,7 @@ function Artists({ items }: { items: TopArtist[] }) {
   );
 }
 
-export function Music() {
+export function Music({ spotify }: { spotify: SpotifyData | null }) {
   const { data, error } = useLastfm();
   const [tab, setTab] = useState<Tab>("tracks");
   const { ref, style } = useMark<HTMLDivElement>(tab);
@@ -163,7 +166,7 @@ export function Music() {
         <p className="empty">Couldn't load Last.fm: {error}</p>
       ) : (
         <>
-          <NowPlaying stats={data?.stats} />
+          <NowPlaying stats={data?.stats} spotify={spotify} />
 
           <div className="tabs" role="tablist" aria-label="Music" ref={ref} onKeyDown={onKeyDown}>
             <span className="mark" style={style} aria-hidden="true" />
