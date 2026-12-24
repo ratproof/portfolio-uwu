@@ -1,5 +1,5 @@
 import { useState, type CSSProperties, type KeyboardEvent } from "react";
-import { ListenControls, useListen } from "../components/Listen";
+import { ListenButton, ListenNote, VolumeSlider } from "../components/Listen";
 import { Lyrics } from "../components/Lyrics";
 import { PlayingLabel } from "../components/PlayingLabel";
 import { Thumb } from "../components/Thumb";
@@ -34,7 +34,6 @@ function NowPlaying({
 }) {
   const track = useNowPlaying(spotify);
   useTint(track?.image ?? null, onTint);
-  const listen = useListen(spotify);
 
   const since = stats?.since ? ` since ${new Date(stats.since * 1000).getFullYear()}` : "";
 
@@ -42,10 +41,8 @@ function NowPlaying({
     <section className="glass now" aria-label="Now playing">
       {track?.image && <img key={track.image} className="glow" src={track.image} alt="" />}
       <div className="now-track">
-        {/* while you listen along, the cover opens up into the video */}
-        <span className="now-cover" data-video={listen.video || undefined}>
+        <span className="now-cover">
           {track?.image && <img key={track.image} src={track.image} alt="" />}
-          {listen.on && <span className="now-video" data-state={listen.state} ref={listen.box} />}
         </span>
         {track && (
           <div className="now-text" key={`${track.name}|${track.artist}`}>
@@ -54,7 +51,11 @@ function NowPlaying({
               <a href={track.url} target="_blank" rel="noreferrer">{track.name}</a>
             </h2>
             <p>{track.artist}</p>
-            {(track.playing || listen.on) && <ListenControls listen={listen} />}
+            <div className="listen-row">
+              <ListenButton />
+              <VolumeSlider />
+              <ListenNote />
+            </div>
           </div>
         )}
       </div>

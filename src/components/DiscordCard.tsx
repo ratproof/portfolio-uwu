@@ -1,6 +1,6 @@
 import { discordProfileUrl } from "../config";
 import { Lyrics } from "./Lyrics";
-import { ListenLink } from "./Listen";
+import { ListenButton, ListenNote } from "./Listen";
 import { PlayingLabel } from "./PlayingLabel";
 import { useNow, type ConnectionState } from "../hooks/useLanyard";
 import type { RecentTrack } from "../hooks/useLastfm";
@@ -56,7 +56,8 @@ function Song({ track }: { track: RecentTrack }) {
         <a href={track.url} target="_blank" rel="noreferrer">{track.name}</a>
         <span>{track.artist}</span>
       </div>
-      {track.playing && <ListenLink />}
+      {track.playing && <ListenButton />}
+      <ListenNote />
       {track.playing && track.start !== null && track.length !== null && (
         <Progress start={track.start} length={track.length} />
       )}
