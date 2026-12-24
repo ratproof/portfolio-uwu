@@ -110,11 +110,16 @@ export type RecentTrack = {
   playing: boolean;
   at: number | null; // unix seconds, when it was played
   scrobbles: number | null; // your total, which goes up as songs finish
+  start: number | null; // when the song began (ms), if we know. Lyrics need it to stay in time
+  length: number | null; // seconds
 };
 
 // Last.fm can't tell the page when a song starts, so ask it every second. That's well inside its
 // limit of 5 requests a second, and it only happens while the music page is on screen.
 const POLL = 1000;
+
+// Roughly how long after a song starts Last.fm shows it (ms). A guess: raise it if lyrics run late.
+const LASTFM_DELAY = 2000;
 
 // Remembered between visits to the page, so the card is never empty when you come back to it.
 let latest: RecentTrack | null = null;
@@ -135,6 +140,8 @@ export function useNowPlaying(spotify: SpotifyData | null): RecentTrack | null {
     playing: true,
     at: null,
     scrobbles: recent?.scrobbles ?? null,
+    start: spotify.timestamps?.start ?? null,
+    length: spotify.timestamps ? (spotify.timestamps.end - spotify.timestamps.start) / 1000 : null,
   };
 }
 
@@ -147,6 +154,8 @@ function useRecentTrack(): RecentTrack | null {
     let busy = false;
     let fails = 0;
     let shown = "";
+    let answered = 0; // when Last.fm last answered
+    let stops = 0;
     let timer: number | undefined;
 
     const show = (next: RecentTrack) => {
@@ -161,11 +170,18 @@ function useRecentTrack(): RecentTrack | null {
       const list = json.recenttracks?.track;
       const x = Array.isArray(list) ? list[0] : list;
       if (!x || stopped) return;
+      const sinceLast = Date.now() - answered;
+      answered = Date.now();
 
       const name = String(x.name ?? "");
       const artist = String(x.artist?.["#text"] ?? "");
       const playing = x["@attr"]?.nowplaying === "true";
       const at = Number(x.date?.uts) || null;
+
+      // Between two songs Last.fm often says nothing is playing for a second. Wait until it's sure.
+      stops = playing ? 0 : stops + 1;
+      if (latest?.playing && stops > 0 && stops < 3) return;
+
       const scrobbles = Number(json.recenttracks["@attr"]?.total) || null;
 
       // Only redraw when something changed. The minute keeps "5 min ago" counting up.
@@ -179,7 +195,17 @@ function useRecentTrack(): RecentTrack | null {
       const before = isSame(latest) ? latest : null;
       const cover = before?.image ?? pickImage(x.image);
       const url = before?.url ?? spotifyUrl("tracks", name, artist);
-      show({ name, artist, url, image: cover, playing, at, scrobbles });
+      // Last.fm doesn't say how far into a song you are, so we only know when we saw it start.
+      let start = playing ? (before?.start ?? null) : null;
+      if (playing && !before && sinceLast < 4000) start = Date.now() - LASTFM_DELAY;
+      show({ name, artist, url, image: cover, playing, at, scrobbles, start, length: before?.length ?? null });
+
+      if (start !== null && !before) {
+        void call("track.getInfo", { track: name, artist }).then((info) => {
+          const length = Number(info.track?.duration) / 1000 || null;
+          if (latest && isSame(latest)) show({ ...latest, length });
+        }, () => {});
+      }
 
       void spotifyLookup("track", name, artist).then(async (hit) => {
         const image = cover ?? hit?.image ?? (await trackCover(artist, name));

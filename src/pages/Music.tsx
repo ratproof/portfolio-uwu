@@ -1,4 +1,5 @@
 import { useEffect, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { Lyrics } from "../components/Lyrics";
 import { Thumb } from "../components/Thumb";
 import { useLastfm, useNowPlaying, type Item, type Stats, type TopArtist } from "../hooks/useLastfm";
 import { useCoverColor } from "../hooks/useCoverColor";
@@ -82,6 +83,7 @@ function NowPlaying({
           <div><dt>tracks</dt><dd>{nf.format(stats.tracks)}</dd></div>
         </dl>
       )}
+      {track && <Lyrics track={track} />}
     </section>
   );
 }
