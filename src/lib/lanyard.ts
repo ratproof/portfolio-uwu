@@ -78,15 +78,15 @@ export function avatarUrl(user: LanyardData["discord_user"]): string {
 const CDN = "https://cdn.discordapp.com";
 
 /** The frame around the avatar, as a still image (the animated one is over a megabyte). */
-export function decorationUrl(user: LanyardData["discord_user"]): string | null {
+export function decorationUrl(user: LanyardData["discord_user"], moving = true): string | null {
   const asset = user.avatar_decoration_data?.asset;
-  return asset ? `${CDN}/avatar-decoration-presets/${asset}.png?size=240&passthrough=false` : null;
+  return asset ? `${CDN}/avatar-decoration-presets/${asset}.png?size=240&passthrough=${moving}` : null;
 }
 
-/** The artwork Discord shows behind your name in member lists. */
-export function nameplateUrl(user: LanyardData["discord_user"]): string | null {
+/** The artwork Discord shows behind your name in member lists. `moving` gives the video version. */
+export function nameplateUrl(user: LanyardData["discord_user"], moving = false): string | null {
   const asset = user.collectibles?.nameplate?.asset;
-  return asset ? `${CDN}/assets/collectibles/${asset.replace(/\/*$/, "/")}static.png` : null;
+  return asset ? `${CDN}/assets/collectibles/${asset.replace(/\/*$/, "/")}${moving ? "asset.webm" : "static.png"}` : null;
 }
 
 /** The server tag next to your name. */

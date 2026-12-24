@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { lastfm } from "../lastfmConfig";
 import { trackCover } from "../lib/art";
 import type { SpotifyData } from "../lib/lanyard";
@@ -115,7 +115,7 @@ export type RecentTrack = {
 };
 
 // Last.fm can't tell the page when a song starts, so ask it every second. That's well inside its
-// limit of 5 requests a second, and it only happens while the music page is on screen.
+// limit of 5 requests a second, and it only happens while a page that shows it is on screen.
 const POLL = 1000;
 
 // Roughly how long after a song starts Last.fm shows it (ms). A guess: raise it if lyrics run late.
@@ -130,7 +130,7 @@ let latest: RecentTrack | null = null;
  * (Discord settings > Connections > Spotify > display as status). Otherwise it's Last.fm.
  */
 export function useNowPlaying(spotify: SpotifyData | null): RecentTrack | null {
-  const recent = useRecentTrack();
+  const recent = useRecentTrack(spotify ? 5 * POLL : POLL);
   if (!spotify) return recent;
   return {
     name: spotify.song,
@@ -145,8 +145,10 @@ export function useNowPlaying(spotify: SpotifyData | null): RecentTrack | null {
   };
 }
 
-/** The latest track on Last.fm, checked every second. */
-function useRecentTrack(): RecentTrack | null {
+/** The latest track on Last.fm, checked every `pace` ms. */
+function useRecentTrack(pace: number): RecentTrack | null {
+  const every = useRef(pace);
+  every.current = pace;
   const [track, setTrack] = useState<RecentTrack | null>(latest);
 
   useEffect(() => {
@@ -227,7 +229,7 @@ function useRecentTrack(): RecentTrack | null {
         fails += 1;
       }
       busy = false;
-      const wait = Math.min(POLL * 2 ** fails, 30_000) - (Date.now() - started);
+      const wait = Math.min(every.current * 2 ** fails, 30_000) - (Date.now() - started);
       if (!stopped) timer = window.setTimeout(loop, Math.max(wait, 250));
     };
 

@@ -1,5 +1,9 @@
 import { discordProfileUrl } from "../config";
+import { Lyrics } from "./Lyrics";
+import { PlayingLabel } from "./PlayingLabel";
 import { useNow, type ConnectionState } from "../hooks/useLanyard";
+import type { RecentTrack } from "../hooks/useLastfm";
+import { useTilt } from "../hooks/useTilt";
 import type { Badge } from "../lib/badges";
 import {
   ACTIVITY_VERB,
@@ -13,7 +17,6 @@ import {
   serverTag,
   type Activity,
   type LanyardData,
-  type SpotifyData,
 } from "../lib/lanyard";
 
 const CUSTOM_STATUS = 4;
@@ -29,35 +32,34 @@ function devices(d: LanyardData): string {
   return `on ${list.slice(0, -1).join(", ")} and ${list[list.length - 1]}`;
 }
 
-function Listening({ s }: { s: SpotifyData }) {
-  const now = useNow();
-  const length = s.timestamps.end - s.timestamps.start;
-  const at = Math.min(Math.max(0, now - s.timestamps.start), length);
+function Progress({ start, length }: { start: number; length: number }) {
+  const at = Math.min(Math.max(0, useNow() - start), length * 1000);
   return (
-    <a
-      className="doing"
-      href={`https://open.spotify.com/track/${s.track_id}`}
-      target="_blank"
-      rel="noreferrer"
-    >
-      {s.album_art_url && <img key={s.album_art_url} className="glow" src={s.album_art_url} alt="" />}
-      {s.album_art_url && <img className="doing-art" src={s.album_art_url} alt="" />}
-      <span className="doing-text">
-        <span className="now-label">
-          <span className="beat" aria-hidden="true"><i /><i /><i /></span>
-          listening to spotify
-        </span>
-        <b>{s.song}</b>
-        <span>{s.artist.replace(/; /g, ", ")}</span>
+    <div className="track-time">
+      <span>{formatClock(at)}</span>
+      <span className="bar">
+        <span key={start} style={{ transform: `scaleX(${at / (length * 1000)})` }} />
       </span>
-      <span className="track-time">
-        <span>{formatClock(at)}</span>
-        <span className="bar">
-          <span key={s.track_id} style={{ transform: `scaleX(${length > 0 ? at / length : 0})` }} />
-        </span>
-        <span>{formatClock(length)}</span>
-      </span>
-    </a>
+      <span>{formatClock(length * 1000)}</span>
+    </div>
+  );
+}
+
+function Song({ track }: { track: RecentTrack }) {
+  return (
+    <div className="doing song">
+      {track.image && <img key={track.image} className="glow" src={track.image} alt="" />}
+      {track.image && <img key={`${track.image} art`} className="doing-art" src={track.image} alt="" />}
+      <div className="doing-text" key={`${track.name}|${track.artist}`}>
+        <PlayingLabel track={track} />
+        <a href={track.url} target="_blank" rel="noreferrer">{track.name}</a>
+        <span>{track.artist}</span>
+      </div>
+      {track.playing && track.start !== null && track.length !== null && (
+        <Progress start={track.start} length={track.length} />
+      )}
+      <Lyrics track={track} />
+    </div>
   );
 }
 
@@ -72,7 +74,7 @@ function Doing({ a }: { a: Activity }) {
       {image && <img className="glow" src={image} alt="" />}
       {image && <img className="doing-art" src={image} alt="" />}
       <span className="doing-text">
-        <span className="now-label">{(ACTIVITY_VERB[a.type] ?? "Playing").toLowerCase()}</span>
+        <span>{(ACTIVITY_VERB[a.type] ?? "Playing").toLowerCase()}</span>
         <b>{a.name}</b>
         {a.details && <span>{a.details}</span>}
         {a.state && <span>{a.state}</span>}
@@ -86,14 +88,18 @@ export function DiscordCard({
   data,
   state,
   badges,
+  track,
 }: {
   data: LanyardData | null;
   state: ConnectionState;
   badges: Badge[];
+  track: RecentTrack | null;
 }) {
+  const card = useTilt<HTMLElement>();
+
   if (!data) {
     return (
-      <section className="card" aria-label="Discord">
+      <section className="card is-empty" aria-label="Discord">
         <p className="card-note">
           {state === "missing"
             ? "Lanyard can't see this account. Join discord.gg/lanyard with it and check the ID in src/config.ts. Add ?demo to the URL to preview."
@@ -112,61 +118,60 @@ export function DiscordCard({
     (a) => a.type !== CUSTOM_STATUS && !(data.spotify && a.name === "Spotify"),
   );
   const plate = nameplateUrl(user);
-  const frame = decorationUrl(user);
+  const plateVideo = nameplateUrl(user, true);
+  // people who turned animations off on their device get the still versions
+  const moving = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const frame = decorationUrl(user, moving);
   const tag = serverTag(user);
+  const on = status === "offline" ? "" : devices(data);
 
   return (
-    <section className="card" aria-label="Discord">
-      <div className="card-top">
-        {plate && <img className="plate" src={plate} alt="" />}
-        <div className="avatar">
-          <img src={avatarUrl(user)} alt="" />
-          {frame && <img className="frame" src={frame} alt="" />}
-        </div>
-        <div className="who">
-          <p className="who-name">
-            <b>{user.global_name ?? user.username}</b>
-            {tag && (
-              <span className="tag">
-                {tag.badge && <img src={tag.badge} alt="" />}
-                {tag.tag}
-              </span>
-            )}
-          </p>
-          <p className="presence">
-            <span className="dot" data-status={status} />
-            {STATUS_LABEL[status]}
-          </p>
-          {status !== "offline" && <p className="devices">{devices(data)}</p>}
-        </div>
+    <section className="card" aria-label="Discord" ref={card}>
+      {plate && plateVideo && (
+        <video key={plateVideo} className="plate" src={plateVideo} poster={plate} autoPlay={moving} muted loop playsInline aria-hidden="true" />
+      )}
+      <div className="avatar">
+        <img src={avatarUrl(user)} alt="" />
+        {frame && <img className="frame" src={frame} alt="" />}
       </div>
 
+      <p className="who-name">
+        <b>{user.global_name ?? user.username}</b>
+        {tag && (
+          <span className="tag">
+            {tag.badge && <img src={tag.badge} alt="" />}
+            {tag.tag}
+          </span>
+        )}
+      </p>
+      <p className="presence">
+        <span className="dot" data-status={status} />
+        {STATUS_LABEL[status]} {on}
+      </p>
       {custom && (custom.state || emoji) && (
         <p className="custom">
           {emoji && (emojiSrc ? <img src={emojiSrc} alt={emoji.name} /> : `${emoji.name} `)}
           {custom.state}
         </p>
       )}
+      {badges.length > 0 && (
+        <ul className="badges">
+          {badges.map((b) => (
+            <li key={b.icon}>
+              <img src={b.icon} alt={b.label} title={b.label} />
+            </li>
+          ))}
+        </ul>
+      )}
 
-      {data.spotify && <Listening s={data.spotify} />}
+      {track && <Song track={track} />}
       {doing.map((a) => (
         <Doing key={a.id} a={a} />
       ))}
 
-      <div className="card-foot">
-        <a className="button" href={discordProfileUrl} target="_blank" rel="noreferrer">
-          add me on discord
-        </a>
-        {badges.length > 0 && (
-          <ul className="badges">
-            {badges.map((b) => (
-              <li key={b.icon}>
-                <img src={b.icon} alt={b.label} title={b.label} />
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
+      <a className="button" href={discordProfileUrl} target="_blank" rel="noreferrer">
+        add me on discord
+      </a>
     </section>
   );
 }

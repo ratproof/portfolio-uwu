@@ -20,3 +20,12 @@ export function useCoverColor(image: string | null): string | null {
 
   return color;
 }
+
+export type Tint = (color: string | null) => void;
+
+/** Colours the silk with a cover while the page is open. */
+export function useTint(image: string | null, onTint: Tint) {
+  const color = useCoverColor(image);
+  useEffect(() => onTint(color), [color, onTint]);
+  useEffect(() => () => onTint(null), [onTint]); // back to normal when you leave the page
+}

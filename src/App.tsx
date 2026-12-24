@@ -13,7 +13,7 @@ import { Social } from "./pages/Social";
 
 export default function App() {
   const route = useRoute();
-  // the music page colours the silk with the cover of what's playing
+  // home and music colour the silk with the cover of what's playing
   const [tint, setTint] = useState<string | null>(null);
   const { data, state } = useLanyard(config.discordId);
   const profileBadges = useBadges(config.discordId);
@@ -39,7 +39,7 @@ export default function App() {
       ) : route === "social" ? (
         <Social data={data} />
       ) : (
-        <Home data={data} state={state} badges={badges} />
+        <Home data={data} state={state} badges={badges} onTint={setTint} />
       )}
     </>
   );

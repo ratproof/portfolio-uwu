@@ -1,8 +1,9 @@
-import { useEffect, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { useState, type CSSProperties, type KeyboardEvent } from "react";
 import { Lyrics } from "../components/Lyrics";
+import { PlayingLabel } from "../components/PlayingLabel";
 import { Thumb } from "../components/Thumb";
 import { useLastfm, useNowPlaying, type Item, type Stats, type TopArtist } from "../hooks/useLastfm";
-import { useCoverColor } from "../hooks/useCoverColor";
+import { useTint, type Tint } from "../hooks/useCoverColor";
 import { useMark } from "../hooks/useMark";
 import { lastfm } from "../lastfmConfig";
 import type { SpotifyData } from "../lib/lanyard";
@@ -21,18 +22,6 @@ const PERIOD: Record<string, string> = {
 const TABS = ["tracks", "favourites", "albums", "artists"] as const;
 type Tab = (typeof TABS)[number];
 
-function ago(unixSeconds: number): string {
-  const minutes = Math.round((Date.now() / 1000 - unixSeconds) / 60);
-  if (minutes < 1) return "just now";
-  if (minutes < 60) return `${minutes} min ago`;
-  const hours = Math.round(minutes / 60);
-  if (hours < 24) return `${hours} ${hours === 1 ? "hour" : "hours"} ago`;
-  const days = Math.round(hours / 24);
-  return `${days} ${days === 1 ? "day" : "days"} ago`;
-}
-
-type Tint = (color: string | null) => void;
-
 function NowPlaying({
   stats,
   spotify,
@@ -43,9 +32,7 @@ function NowPlaying({
   onTint: Tint;
 }) {
   const track = useNowPlaying(spotify);
-  const color = useCoverColor(track?.image ?? null);
-  useEffect(() => onTint(color), [color, onTint]);
-  useEffect(() => () => onTint(null), [onTint]); // back to normal when you leave the page
+  useTint(track?.image ?? null, onTint);
 
   const since = stats?.since ? ` since ${new Date(stats.since * 1000).getFullYear()}` : "";
 
@@ -58,16 +45,7 @@ function NowPlaying({
         </span>
         {track && (
           <div className="now-text" key={`${track.name}|${track.artist}`}>
-            <p className="now-label">
-              {track.playing ? (
-                <>
-                  <span className="beat" aria-hidden="true"><i /><i /><i /></span>
-                  playing now
-                </>
-              ) : (
-                `last played${track.at ? ` ${ago(track.at)}` : ""}`
-              )}
-            </p>
+            <PlayingLabel track={track} />
             <h2>
               <a href={track.url} target="_blank" rel="noreferrer">{track.name}</a>
             </h2>
