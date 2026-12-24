@@ -11,7 +11,8 @@ export type ListenState =
   | "loading"
   | "playing"
   | "paused" // by the visitor
-  | "blocked" // the browser wants a click on the video first
+  | "blocked" // no sound allowed until the visitor clicks, taps or types something
+  | "refused" // not even then, only after a tap on the video itself (mostly iPhones)
   | "missing" // not on YouTube
   | "waiting"; // you stopped playing
 
@@ -66,6 +67,8 @@ function videos(track: string): Promise<string[]> {
 
 export type Listener = {
   follow(song: SpotifyData | null): void;
+  /** Try once more, after the visitor did something on the page. */
+  again(): void;
   volume(v: number): void;
   stop(): void;
 };
@@ -79,6 +82,8 @@ export function listenAlong(box: HTMLElement, volume: number, onState: (s: Liste
   let stopped = false;
   let changing = false; // between two songs
   let held = false; // the visitor paused it, so don't start the next song by itself
+  let touched = false; // the visitor did something on the page
+  let allowed = false; // whether that was so when the video was loaded
   let seeks = 0;
   let jumped = 0; // when the last jump was
   // How long the player takes to get going, in seconds. Loading a video takes longer than a jump inside it.
@@ -106,8 +111,11 @@ export function listenAlong(box: HTMLElement, volume: number, onState: (s: Liste
     player.seekTo(target("jump"), true);
   };
 
+  const active = () => touched || (navigator.userActivation?.hasBeenActive ?? false);
+
   const load = () => {
     if (!song || !ready) return; // onReady loads the newest song
+    allowed = active();
     const videoId = ids[at];
     if (!videoId) {
       onState("missing");
@@ -157,7 +165,12 @@ export function listenAlong(box: HTMLElement, volume: number, onState: (s: Liste
             onState("waiting");
           }
         },
-        onAutoplayBlocked: () => onState("blocked"),
+        onAutoplayBlocked: () => {
+          if (stopped) return;
+          if (allowed) onState("refused");
+          else if (active()) load(); // they clicked while it was loading
+          else onState("blocked");
+        },
         // not allowed outside YouTube, or taken down
         onError: () => {
           at += 1;
@@ -199,6 +212,11 @@ export function listenAlong(box: HTMLElement, volume: number, onState: (s: Liste
           load();
         })
         .catch(() => !stopped && song?.track_id === next.track_id && onState("missing"));
+    },
+    again() {
+      touched = true;
+      held = false;
+      if (ids.length) load();
     },
     volume(v) {
       volume = v;
