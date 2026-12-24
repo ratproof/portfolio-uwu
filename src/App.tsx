@@ -1,48 +1,39 @@
-import { useEffect } from "react";
 import { config } from "./config";
 import { useLanyard } from "./hooks/useLanyard";
 import { useBadges } from "./hooks/useProfile";
-import { useRoute } from "./hooks/useRoute";
+import { useSections } from "./hooks/useSections";
 import { flagBadges } from "./lib/badges";
-import { Nav } from "./components/Nav";
+import { Header } from "./components/Header";
 import Silk from "./components/Silk";
-import { Home } from "./pages/Home";
-import { Music } from "./pages/Music";
-import { Projects } from "./pages/Projects";
-import { Social } from "./pages/Social";
+import { Hero } from "./sections/Hero";
+import { Music } from "./sections/Music";
+import { Projects } from "./sections/Projects";
+import { Social } from "./sections/Social";
 
 export default function App() {
-  const route = useRoute();
+  const active = useSections();
   const { data, state } = useLanyard(config.discordId);
   const profileBadges = useBadges(config.discordId);
   const badges = profileBadges.length
     ? profileBadges
     : flagBadges(data?.discord_user.public_flags ?? 0);
 
-  // kept here (not in Home) so the status theme stays on every page
-  useEffect(() => {
-    document.documentElement.dataset.status = data?.discord_status ?? "offline";
-  }, [data?.discord_status]);
-
   return (
     <>
-      {/* sits behind everything (z-index -1); body background is transparent so it shows through */}
+      {/* sits behind everything (z-index -1); the body has no background so it shows through */}
       <Silk
         mouse={false}
         // 100lvh = the tallest the screen gets, so the background doesn't resize when a phone's
         // address bar slides in and out (browsers without lvh ignore it and use inset: 0)
         style={{ position: "fixed", inset: 0, height: "100lvh", zIndex: -1, pointerEvents: "none" }}
       />
-      <Nav route={route} />
-      {route === "music" ? (
-        <Music />
-      ) : route === "projects" ? (
+      <Header active={active} />
+      <main>
+        <Hero data={data} state={state} badges={badges} />
         <Projects />
-      ) : route === "social" ? (
-        <Social />
-      ) : (
-        <Home data={data} state={state} badges={badges} />
-      )}
+        <Music />
+        <Social user={data?.discord_user ?? null} />
+      </main>
     </>
   );
 }

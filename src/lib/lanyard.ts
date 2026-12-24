@@ -33,6 +33,14 @@ export interface LanyardData {
     avatar: string | null;
     global_name: string | null;
     public_flags?: number;
+    avatar_decoration_data?: { asset: string } | null;
+    collectibles?: { nameplate?: { asset: string } | null } | null;
+    primary_guild?: {
+      tag: string | null;
+      badge: string | null;
+      identity_guild_id: string | null;
+      identity_enabled: boolean | null;
+    } | null;
   };
   discord_status: DiscordStatus;
   activities: Activity[];
@@ -65,6 +73,31 @@ export function avatarUrl(user: LanyardData["discord_user"]): string {
   }
   const index = Number((BigInt(user.id) >> BigInt(22)) % BigInt(6));
   return `https://cdn.discordapp.com/embed/avatars/${index}.png`;
+}
+
+const CDN = "https://cdn.discordapp.com";
+
+/** The frame around the avatar, as a still image (the animated one is over a megabyte). */
+export function decorationUrl(user: LanyardData["discord_user"]): string | null {
+  const asset = user.avatar_decoration_data?.asset;
+  return asset ? `${CDN}/avatar-decoration-presets/${asset}.png?size=240&passthrough=false` : null;
+}
+
+/** The artwork Discord shows behind your name in member lists. */
+export function nameplateUrl(user: LanyardData["discord_user"]): string | null {
+  const asset = user.collectibles?.nameplate?.asset;
+  return asset ? `${CDN}/assets/collectibles/${asset.replace(/\/*$/, "/")}static.png` : null;
+}
+
+/** The server tag next to your name. */
+export function serverTag(user: LanyardData["discord_user"]): { tag: string; badge: string | null } | null {
+  const g = user.primary_guild;
+  if (!g?.identity_enabled || !g.tag) return null;
+  const badge =
+    g.badge && g.identity_guild_id
+      ? `${CDN}/guild-tag-badges/${g.identity_guild_id}/${g.badge}.png?size=32`
+      : null;
+  return { tag: g.tag, badge };
 }
 
 export function activityImage(a: Activity): string | null {

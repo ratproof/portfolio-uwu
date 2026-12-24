@@ -1,6 +1,8 @@
+import { discordProfileUrl } from "../config";
+
 export type SocialLink = {
   name: string;
-  handle: string;
+  handle?: string;
   url: string;
   description: string;
   /** Static banner URL (used as-is, e.g. wsp OG image). */
@@ -9,7 +11,8 @@ export type SocialLink = {
   fetch?: "discord" | "telegram";
   /** Invite code (discord) or @username without @ (telegram). */
   fetchId?: string;
-  accent?: "wsp" | "telegram" | "discord";
+  /** Take the handle and picture from your live Discord profile. */
+  profile?: boolean;
 };
 
 export const socials: SocialLink[] = [
@@ -19,7 +22,6 @@ export const socials: SocialLink[] = [
     url: "https://wsp.baby/21",
     description: "bright dreams on wsp.baby",
     image: "https://wsp.baby/embeds/og/21",
-    accent: "wsp",
   },
   {
     name: "Telegram",
@@ -28,15 +30,11 @@ export const socials: SocialLink[] = [
     description: "channel & updates",
     fetch: "telegram",
     fetchId: "evictionletter",
-    accent: "telegram",
   },
   {
     name: "Discord",
-    handle: "vacations",
-    url: "https://discord.gg/vacations",
-    description: "join the server",
-    fetch: "discord",
-    fetchId: "vacations",
-    accent: "discord",
+    url: discordProfileUrl,
+    description: "add me or send a message",
+    profile: true,
   },
 ];
