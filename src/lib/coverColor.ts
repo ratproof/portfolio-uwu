@@ -1,15 +1,20 @@
-// Finds the colour that stands out most in a cover, toned to suit the silk background.
+// Finds the two colours that stand out most in a cover, toned to suit the silk background.
 
 const SIZE = 48; // covers are shrunk to this first: plenty for a colour, and instant to read
 const BINS = 24; // slices of the colour wheel
+const APART = 3; // slices between the two colours, so the second isn't just a shade of the first
+const MIN_SHARE = 0.05; // how much of the cover's colour the second one needs to count
 
-const cache = new Map<string, Promise<string | null>>();
+/** Two hex colours, strongest first. A cover with only one real colour has it twice. */
+export type CoverColors = [string, string];
 
-/** A hex colour, or null for black and white covers and ones that can't be read. */
-export function coverColor(url: string): Promise<string | null> {
+const cache = new Map<string, Promise<CoverColors | null>>();
+
+/** Null for black and white covers and ones that can't be read. */
+export function coverColors(url: string): Promise<CoverColors | null> {
   const hit = cache.get(url);
   if (hit) return hit;
-  const p = readPixels(url).then(pickColor).catch(() => null);
+  const p = readPixels(url).then(pickColors).catch(() => null);
   cache.set(url, p);
   return p;
 }
@@ -27,7 +32,7 @@ async function readPixels(url: string): Promise<Uint8ClampedArray> {
   return ctx.getImageData(0, 0, SIZE, SIZE).data;
 }
 
-function pickColor(px: Uint8ClampedArray): string | null {
+function pickColors(px: Uint8ClampedArray): CoverColors | null {
   // Sort the pixels by hue. Colourful ones count for more, greys for almost nothing.
   const bins = Array.from({ length: BINS }, () => ({ weight: 0, r: 0, g: 0, b: 0 }));
   let total = 0;
@@ -51,12 +56,21 @@ function pickColor(px: Uint8ClampedArray): string | null {
   // Count each hue together with its neighbours, so a colour split over two slices still wins.
   const near = (i: number) => [bins[(i + BINS - 1) % BINS], bins[i], bins[(i + 1) % BINS]];
   const weigh = (i: number) => near(i).reduce((sum, b) => sum + b.weight, 0);
-  let best = 0;
-  for (let i = 1; i < BINS; i++) if (weigh(i) > weigh(best)) best = i;
+  const strongest = (list: number[]) => list.reduce((a, b) => (weigh(b) > weigh(a) ? b : a));
+  const color = (i: number) => {
+    const mean = (k: "r" | "g" | "b") => near(i).reduce((sum, b) => sum + b[k], 0) / weigh(i);
+    return tone(mean("r"), mean("g"), mean("b"));
+  };
 
-  const weight = weigh(best);
-  const mean = (k: "r" | "g" | "b") => near(best).reduce((sum, b) => sum + b[k], 0) / weight;
-  return tone(mean("r"), mean("g"), mean("b"));
+  const all = bins.map((_, i) => i);
+  const first = strongest(all);
+  const second = strongest(
+    all.filter((i) => {
+      const steps = Math.abs(i - first);
+      return Math.min(steps, BINS - steps) >= APART;
+    }),
+  );
+  return [color(first), color(weigh(second) >= total * MIN_SHARE ? second : first)];
 }
 
 // Same hue, but always about as bright as the normal silk, so the text on top stays readable.

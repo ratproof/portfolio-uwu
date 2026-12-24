@@ -4,6 +4,7 @@ import { useLanyard } from "./hooks/useLanyard";
 import { useBadges } from "./hooks/useProfile";
 import { useRoute } from "./hooks/useRoute";
 import { flagBadges } from "./lib/badges";
+import type { CoverColors } from "./lib/coverColor";
 import { Nav } from "./components/Nav";
 import Silk from "./components/Silk";
 import { Home } from "./pages/Home";
@@ -13,8 +14,8 @@ import { Social } from "./pages/Social";
 
 export default function App() {
   const route = useRoute();
-  // home and music colour the silk with the cover of what's playing
-  const [tint, setTint] = useState<string | null>(null);
+  // home and music colour the silk with the two main colours of the cover that's playing
+  const [tint, setTint] = useState<CoverColors | null>(null);
   const { data, state } = useLanyard(config.discordId);
   const profileBadges = useBadges(config.discordId);
   const badges = profileBadges.length
@@ -26,7 +27,8 @@ export default function App() {
       {/* sits behind everything (z-index -1); the body has no background so it shows through */}
       <Silk
         mouse={false}
-        color={tint ?? undefined}
+        color={tint?.[0]}
+        color2={tint?.[1]}
         // 100lvh = the tallest the screen gets, so the background doesn't resize when a phone's
         // address bar slides in and out (browsers without lvh ignore it and use inset: 0)
         style={{ position: "fixed", inset: 0, height: "100lvh", zIndex: -1, pointerEvents: "none" }}

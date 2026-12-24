@@ -17,6 +17,7 @@ uniform vec2 uResolution;
 uniform float uTime;
 uniform vec2 uLight;
 uniform vec3 uColor;
+uniform vec3 uColor2;
 uniform float uIntensity;
 out vec4 fragColor;
 
@@ -56,8 +57,12 @@ void main() {
   float gloss = pow(max(dot(n, H), 0.0), 70.0);
   float sheen = pow(1.0 - max(n.z, 0.0), 1.6);
 
+  // Shot silk: one side of each fold catches the first colour, the other side the second.
+  float side = smoothstep(-0.22, 0.22, dot(n.xy, vec2(0.85, -0.52)));
+  vec3 thread = mix(uColor, uColor2, side);
+
   vec3 base = vec3(0.010, 0.010, 0.015);
-  vec3 col = base + uColor * uIntensity * (0.16 * diffuse * reach + 0.5 * gloss * reach + 0.5 * sheen * (0.35 + 0.65 * reach));
+  vec3 col = base + thread * uIntensity * (0.16 * diffuse * reach + 0.5 * gloss * reach + 0.5 * sheen * (0.35 + 0.65 * reach));
 
   // Darken toward the corners so text in the middle stays readable.
   float vignette = smoothstep(1.35, 0.25, length(p * vec2(0.85, 1.0)));
@@ -68,7 +73,7 @@ void main() {
   fragColor = vec4(clamp(col + grain, 0.0, 1.0), 1.0);
 }`;
 
-const UNIFORMS = ["uResolution", "uTime", "uLight", "uColor", "uIntensity"] as const;
+const UNIFORMS = ["uResolution", "uTime", "uLight", "uColor", "uColor2", "uIntensity"] as const;
 
 function parseColor(value: string): [number, number, number] {
   const hex = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(value.trim());
@@ -118,6 +123,8 @@ function link(gl: WebGL2RenderingContext) {
 export type SilkProps = {
   /** Tint of the highlights. */
   color?: string;
+  /** Second tint, on the other side of the folds. Leave it out for a single colour. */
+  color2?: string;
   /** Overall brightness of the highlights. */
   intensity?: number;
   /** Animation speed multiplier. */
@@ -130,6 +137,7 @@ export type SilkProps = {
 
 export default function Silk({
   color = "#9ea3b5",
+  color2 = color,
   intensity = 1,
   speed = 1,
   mouse = true,
@@ -141,12 +149,12 @@ export default function Silk({
   const [generation, setGeneration] = useState(0);
 
   // The render loop reads the latest props from here, so changing them doesn't restart it.
-  const props = useRef({ color, intensity, speed, mouse });
-  props.current = { color, intensity, speed, mouse };
+  const props = useRef({ color, color2, intensity, speed, mouse });
+  props.current = { color, color2, intensity, speed, mouse };
 
   // With reduced motion there's no loop to pick up a new colour, so draw it once by hand.
   const redraw = useRef<(() => void) | null>(null);
-  useEffect(() => redraw.current?.(), [color]);
+  useEffect(() => redraw.current?.(), [color, color2]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -169,6 +177,7 @@ export default function Silk({
     const pointer = { x: 0, y: 0, inside: false };
     const light = { x: 0.3, y: 0.1 };
     let tint = parseColor(props.current.color);
+    let tint2 = parseColor(props.current.color2);
     let time = Math.random() * 40;
     let raf = 0;
     let last = 0;
@@ -203,6 +212,7 @@ export default function Silk({
       gl.uniform1f(shader.loc.uTime, time);
       gl.uniform2f(shader.loc.uLight, light.x, light.y);
       gl.uniform3f(shader.loc.uColor, ...tint);
+      gl.uniform3f(shader.loc.uColor2, ...tint2);
       gl.uniform1f(shader.loc.uIntensity, p.intensity);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     };
@@ -226,10 +236,12 @@ export default function Silk({
       light.x += (tx - light.x) * follow;
       light.y += (ty - light.y) * follow;
 
-      // A new colour fades in over a couple of seconds.
-      const target = parseColor(p.color);
+      // New colours fade in over a couple of seconds.
       const fade = 1 - Math.exp(-dt * 1.8);
-      tint = tint.map((c, i) => c + (target[i] - c) * fade) as typeof tint;
+      const toward = (from: typeof tint, to: typeof tint) =>
+        from.map((c, i) => c + (to[i] - c) * fade) as typeof tint;
+      tint = toward(tint, parseColor(p.color));
+      tint2 = toward(tint2, parseColor(p.color2));
 
       draw();
       if (visible && pageVisible) raf = requestAnimationFrame(frame);
@@ -290,6 +302,7 @@ export default function Silk({
     if (reduced) {
       redraw.current = () => {
         tint = parseColor(props.current.color);
+        tint2 = parseColor(props.current.color2);
         if (!lost) draw();
       };
     }
