@@ -30,8 +30,9 @@ export type MusicData = {
 
 // Last.fm returns one of these star images when it has no real cover.
 const PLACEHOLDERS = [
-  "2a96cbd8b46e442fc41c2b86b9fce40e", // old star
-  "c6f59c1e5e7240a4c0d427abd71f3dbb", // current star
+  "2a96cbd8b46e442fc41c2b86b821562f", // current star
+  "2a96cbd8b46e442fc41c2b86b9fce40e", // older stars
+  "c6f59c1e5e7240a4c0d427abd71f3dbb",
 ];
 
 async function call(method: string, extra: Record<string, string> = {}) {
