@@ -40,18 +40,22 @@ function Listening({ s }: { s: SpotifyData }) {
       target="_blank"
       rel="noreferrer"
     >
-      {s.album_art_url && <img src={s.album_art_url} alt="" />}
+      {s.album_art_url && <img key={s.album_art_url} className="glow" src={s.album_art_url} alt="" />}
+      {s.album_art_url && <img className="doing-art" src={s.album_art_url} alt="" />}
       <span className="doing-text">
-        <span className="doing-verb">Listening to Spotify</span>
-        <b>{s.song}</b>
-        <span>{s.artist}</span>
-        <span className="track-time">
-          <span>{formatClock(at)}</span>
-          <span className="bar">
-            <span style={{ transform: `scaleX(${length > 0 ? at / length : 0})` }} />
-          </span>
-          <span>{formatClock(length)}</span>
+        <span className="now-label">
+          <span className="beat" aria-hidden="true"><i /><i /><i /></span>
+          listening to spotify
         </span>
+        <b>{s.song}</b>
+        <span>{s.artist.replace(/; /g, ", ")}</span>
+      </span>
+      <span className="track-time">
+        <span>{formatClock(at)}</span>
+        <span className="bar">
+          <span key={s.track_id} style={{ transform: `scaleX(${length > 0 ? at / length : 0})` }} />
+        </span>
+        <span>{formatClock(length)}</span>
       </span>
     </a>
   );
@@ -65,9 +69,10 @@ function Doing({ a }: { a: Activity }) {
   const image = activityImage(a);
   return (
     <div className="doing">
-      {image && <img src={image} alt="" />}
+      {image && <img className="glow" src={image} alt="" />}
+      {image && <img className="doing-art" src={image} alt="" />}
       <span className="doing-text">
-        <span className="doing-verb">{ACTIVITY_VERB[a.type] ?? "Playing"}</span>
+        <span className="now-label">{(ACTIVITY_VERB[a.type] ?? "Playing").toLowerCase()}</span>
         <b>{a.name}</b>
         {a.details && <span>{a.details}</span>}
         {a.state && <span>{a.state}</span>}
