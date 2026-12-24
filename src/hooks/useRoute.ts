@@ -15,7 +15,7 @@ export function pathFor(route: Route): string {
   return PATHS[route];
 }
 
-export const ROUTES = Object.keys(PATHS) as Route[];
+const ROUTES = Object.keys(PATHS) as Route[];
 
 function parse(): Route {
   const p = window.location.pathname.replace(/\/+$/, "") || "/";

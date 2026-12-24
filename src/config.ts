@@ -6,9 +6,6 @@ export const config = {
 
   // The big text on the page.
   heading: "Hey! I’m mason",
-
-  // Shown top left, links back to the top.
-  name: "mason",
 };
 
 export const discordProfileUrl = `https://discord.com/users/${config.discordId}`;

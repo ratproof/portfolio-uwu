@@ -20,6 +20,47 @@ function Svg({ children, ...rest }: SVGProps<SVGSVGElement> & { children: ReactN
   );
 }
 
+// ---- Navbar icons (filled) ----
+
+export function HomeIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Svg {...props} fill="currentColor" stroke="none">
+      <path d="M12 3.2a1 1 0 0 1 .64.23l8 6.7a1 1 0 0 1 .36.77V20a1 1 0 0 1-1 1h-4.5v-6a1 1 0 0 0-1-1h-3a1 1 0 0 0-1 1v6H4a1 1 0 0 1-1-1v-9.1a1 1 0 0 1 .36-.77l8-6.7A1 1 0 0 1 12 3.2Z" />
+    </Svg>
+  );
+}
+
+export function MusicIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Svg {...props} fill="currentColor" stroke="none">
+      <path d="M7.1 5.4 19.5 2.9V16h-2.4V6.4L9.5 8v10H7.1Z" />
+      <circle cx="6.5" cy="18" r="3" />
+      <circle cx="16.5" cy="16" r="3" />
+    </Svg>
+  );
+}
+
+export function FolderIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Svg {...props} fill="currentColor" stroke="none">
+      <path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h4.6c.4 0 .8.2 1.1.5L12 7.5h7.5A1.5 1.5 0 0 1 21 9v9.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5Z" />
+    </Svg>
+  );
+}
+
+export function SocialIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Svg {...props} fill="currentColor" stroke="none">
+      <circle cx="7" cy="9" r="3" />
+      <circle cx="17" cy="9" r="3" />
+      <path d="M2.6 19.5C3 16.5 4.8 14.6 7 14.6s4 1.9 4.4 4.9Z" />
+      <path d="M12.6 19.5c.4-3 2.2-4.9 4.4-4.9s4 1.9 4.4 4.9Z" />
+    </Svg>
+  );
+}
+
+// ---- Other icons ----
+
 // A simple filled drop, for projects without their own icon.
 export function StainIcon(props: SVGProps<SVGSVGElement>) {
   return (

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { lastfm } from "../lastfmConfig";
+import { trackCover } from "../lib/art";
 import { spotifyLookup } from "../lib/spotify";
 
 export type Item = {
@@ -100,8 +101,64 @@ async function upgradeLinks(d: MusicData): Promise<MusicData> {
   return { ...d, albums, tracks, loved, stats: { ...d.stats, topArtists } };
 }
 
+export type RecentTrack = {
+  name: string;
+  artist: string;
+  url: string;
+  image: string | null;
+  playing: boolean;
+  at: number | null; // unix seconds, when it was played
+};
+
+const REFRESH = 30_000;
+
+/** What's playing right now, or the last thing that was. Checks again every 30 seconds. */
+export function useRecentTrack(): RecentTrack | null {
+  const [track, setTrack] = useState<RecentTrack | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const load = async () => {
+      if (document.visibilityState === "hidden") return;
+      const json = await call("user.getrecenttracks", { limit: "1" });
+      const list = json.recenttracks?.track;
+      const x = Array.isArray(list) ? list[0] : list;
+      if (!x) return;
+      const name = String(x.name ?? "");
+      const artist = String(x.artist?.["#text"] ?? "");
+      const hit = await spotifyLookup("track", name, artist);
+      const image = hit?.image ?? pickImage(x.image) ?? (await trackCover(artist, name));
+      const at = Number(x.date?.uts);
+      if (cancelled) return;
+      setTrack({
+        name,
+        artist,
+        url: hit?.url ?? spotifyUrl("tracks", name, artist),
+        image,
+        playing: x["@attr"]?.nowplaying === "true",
+        at: Number.isFinite(at) ? at : null,
+      });
+    };
+
+    // It's an extra, so if Last.fm doesn't answer just keep what's there.
+    const refresh = () => void load().catch(() => {});
+    refresh();
+    const timer = window.setInterval(refresh, REFRESH);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, []);
+
+  return track;
+}
+
+// Kept while the site is open, so coming back to the music page doesn't load it all again.
+let saved: MusicData | null = null;
+
 export function useLastfm() {
-  const [data, setData] = useState<MusicData | null>(null);
+  const [data, setData] = useState<MusicData | null>(saved);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -109,6 +166,8 @@ export function useLastfm() {
       setError("Add your Last.fm username and API key in src/lastfmConfig.ts.");
       return;
     }
+
+    if (saved) return;
 
     let cancelled = false;
     const period = lastfm.period;
@@ -145,6 +204,7 @@ export function useLastfm() {
         // Show everything right away with search links, then upgrade to exact links.
         setData(next);
         upgradeLinks(next).then((better) => {
+          saved = better;
           if (!cancelled) setData(better);
         });
       })

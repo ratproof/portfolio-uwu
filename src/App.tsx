@@ -3,7 +3,7 @@ import { useLanyard } from "./hooks/useLanyard";
 import { useBadges } from "./hooks/useProfile";
 import { useRoute } from "./hooks/useRoute";
 import { flagBadges } from "./lib/badges";
-import { Header } from "./components/Header";
+import { Nav } from "./components/Nav";
 import Silk from "./components/Silk";
 import { Home } from "./pages/Home";
 import { Music } from "./pages/Music";
@@ -27,7 +27,7 @@ export default function App() {
         // address bar slides in and out (browsers without lvh ignore it and use inset: 0)
         style={{ position: "fixed", inset: 0, height: "100lvh", zIndex: -1, pointerEvents: "none" }}
       />
-      <Header route={route} />
+      <Nav route={route} data={data} />
       {route === "projects" ? (
         <Projects />
       ) : route === "music" ? (

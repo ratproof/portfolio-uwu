@@ -1,10 +1,10 @@
-import { useState, type CSSProperties } from "react";
+import { useState, type CSSProperties, type KeyboardEvent } from "react";
 import { Thumb } from "../components/Thumb";
-import { useLastfm, type Item } from "../hooks/useLastfm";
+import { useLastfm, useRecentTrack, type Item, type Stats, type TopArtist } from "../hooks/useLastfm";
+import { useMark } from "../hooks/useMark";
 import { lastfm } from "../lastfmConfig";
 
 const nf = new Intl.NumberFormat("en");
-const SHOWN = 8;
 
 const PERIOD: Record<string, string> = {
   "7day": "what's been on repeat for the past week",
@@ -15,27 +15,73 @@ const PERIOD: Record<string, string> = {
   overall: "what's been on repeat since the start",
 };
 
-function Albums({ items }: { items: Item[] | undefined }) {
-  if (!items) {
-    return (
-      <div className="albums" aria-hidden="true">
-        {Array.from({ length: lastfm.albumCount }, (_, i) => (
-          <span className="album is-loading" key={i} />
-        ))}
-      </div>
-    );
-  }
+const TABS = ["tracks", "favourites", "albums", "artists"] as const;
+type Tab = (typeof TABS)[number];
+
+function ago(unixSeconds: number): string {
+  const minutes = Math.round((Date.now() / 1000 - unixSeconds) / 60);
+  if (minutes < 1) return "just now";
+  if (minutes < 60) return `${minutes} min ago`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 24) return `${hours} ${hours === 1 ? "hour" : "hours"} ago`;
+  const days = Math.round(hours / 24);
+  return `${days} ${days === 1 ? "day" : "days"} ago`;
+}
+
+function NowPlaying({ stats }: { stats: Stats | undefined }) {
+  const track = useRecentTrack();
+  const since = stats?.since ? ` since ${new Date(stats.since * 1000).getFullYear()}` : "";
+
   return (
-    <ol className="albums">
-      {items.map((a, i) => (
-        <li key={`${a.name}|${a.artist}|${i}`}>
-          <a className="album" href={a.url} target="_blank" rel="noreferrer">
-            {a.image ? <img src={a.image} alt="" loading="lazy" /> : <span className="no-art" />}
-            <span className="album-text">
-              <b>{a.name}</b>
-              <span>{a.artist}</span>
-              {a.plays !== null && <span>{nf.format(a.plays)} plays</span>}
+    <section className="now" aria-label="Now playing">
+      {track?.image && <img className="now-glow" src={track.image} alt="" />}
+      <div className="now-track">
+        <span className="now-cover">{track?.image && <img src={track.image} alt="" />}</span>
+        {track && (
+          <div className="now-text">
+            <p className="now-label">
+              {track.playing ? (
+                <>
+                  <span className="beat" aria-hidden="true"><i /><i /><i /></span>
+                  playing now
+                </>
+              ) : (
+                `last played${track.at ? ` ${ago(track.at)}` : ""}`
+              )}
+            </p>
+            <h2>
+              <a href={track.url} target="_blank" rel="noreferrer">{track.name}</a>
+            </h2>
+            <p>{track.artist}</p>
+          </div>
+        )}
+      </div>
+      {stats && (
+        <dl className="stats">
+          <div><dt>scrobbles{since}</dt><dd>{nf.format(stats.scrobbles)}</dd></div>
+          <div><dt>artists</dt><dd>{nf.format(stats.artists)}</dd></div>
+          <div><dt>albums</dt><dd>{nf.format(stats.albums)}</dd></div>
+          <div><dt>tracks</dt><dd>{nf.format(stats.tracks)}</dd></div>
+        </dl>
+      )}
+    </section>
+  );
+}
+
+function Tracks({ items, ranked }: { items: Item[]; ranked: boolean }) {
+  if (items.length === 0) return <p className="empty">Nothing here yet.</p>;
+  return (
+    <ol className="tracks" style={{ "--rows": Math.ceil(items.length / 2) } as CSSProperties}>
+      {items.map((t, i) => (
+        <li key={`${t.name}|${t.artist}|${i}`}>
+          <a href={t.url} target="_blank" rel="noreferrer">
+            {ranked && <span className="rank">{i + 1}</span>}
+            <Thumb artist={t.artist} track={t.name} image={t.image} />
+            <span className="track-text">
+              <b>{t.name}</b>
+              <span>{t.artist}</span>
             </span>
+            {ranked && t.plays !== null && <span className="plays">{nf.format(t.plays)} plays</span>}
           </a>
         </li>
       ))}
@@ -43,91 +89,110 @@ function Albums({ items }: { items: Item[] | undefined }) {
   );
 }
 
-function Tracks({ title, items }: { title: string; items: Item[] | undefined }) {
-  const [all, setAll] = useState(false);
-  const most = Math.max(1, ...(items ?? []).map((t) => t.plays ?? 0));
-
+function Cover({ album }: { album: Item }) {
+  const [broken, setBroken] = useState(false);
   return (
-    <div className="tracks">
-      <h2>{title}</h2>
-      {items?.length === 0 && <p className="empty">Nothing here yet.</p>}
-      <ol>
-        {items
-          ? items.slice(0, all ? undefined : SHOWN).map((t, i) => (
-              <li key={`${t.name}|${t.artist}|${i}`}>
-                <a
-                  href={t.url}
-                  target="_blank"
-                  rel="noreferrer"
-                  // the row fills up in proportion to the most played track
-                  style={{ "--fill": (t.plays ?? 0) / most } as CSSProperties}
-                >
-                  <Thumb artist={t.artist} track={t.name} image={t.image} />
-                  <span className="track-text">
-                    <b>{t.name}</b>
-                    <span>{t.artist}</span>
-                  </span>
-                  {t.plays !== null && <span className="plays">{nf.format(t.plays)}</span>}
-                </a>
-              </li>
-            ))
-          : Array.from({ length: SHOWN }, (_, i) => <li className="is-loading" key={i} />)}
-      </ol>
-      {items && items.length > SHOWN && (
-        <button className="text-link" type="button" onClick={() => setAll((v) => !v)}>
-          {all ? "show fewer" : `show all ${items.length}`}
-        </button>
+    <span className="cover">
+      {album.image && !broken ? (
+        <img src={album.image} alt="" loading="lazy" onError={() => setBroken(true)} />
+      ) : (
+        album.name.charAt(0)
       )}
-    </div>
+    </span>
+  );
+}
+
+function Albums({ items }: { items: Item[] }) {
+  if (items.length === 0) return <p className="empty">Nothing here yet.</p>;
+  return (
+    <ol className="albums">
+      {items.map((a, i) => (
+        <li key={`${a.name}|${a.artist}|${i}`}>
+          <a href={a.url} target="_blank" rel="noreferrer">
+            {/* the key gives a better cover that arrives later a fresh start */}
+            <Cover key={a.image} album={a} />
+            <b>{a.name}</b>
+            <span>{a.artist}</span>
+          </a>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function Artists({ items }: { items: TopArtist[] }) {
+  if (items.length === 0) return <p className="empty">Nothing here yet.</p>;
+  return (
+    <ol className="artists">
+      {items.map((a) => (
+        <li key={a.name}>
+          <a href={a.url} target="_blank" rel="noreferrer">
+            <Thumb artist={a.name} image={a.image} round />
+            <b>{a.name}</b>
+            <span>{nf.format(a.plays)} plays</span>
+          </a>
+        </li>
+      ))}
+    </ol>
   );
 }
 
 export function Music() {
   const { data, error } = useLastfm();
-  const stats = data?.stats;
+  const [tab, setTab] = useState<Tab>("tracks");
+  const { ref, style } = useMark<HTMLDivElement>(tab);
+
+  // Left and right arrows move between the tabs.
+  const onKeyDown = (e: KeyboardEvent) => {
+    const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+    if (!step) return;
+    e.preventDefault();
+    const next = TABS[(TABS.indexOf(tab) + step + TABS.length) % TABS.length];
+    setTab(next);
+    ref.current?.querySelector<HTMLElement>(`[data-mark="${next}"]`)?.focus();
+  };
 
   return (
     <main className="page music wrap">
-        <header className="page-head">
-          <h1>music</h1>
-          <p>{PERIOD[lastfm.period] ?? PERIOD["1month"]}</p>
-        </header>
+      <header className="page-head">
+        <h1>music</h1>
+        <p>{PERIOD[lastfm.period] ?? PERIOD["1month"]}</p>
+      </header>
 
-        {error ? (
-          <p className="empty">Couldn't load Last.fm: {error}</p>
-        ) : (
-          <>
-            <Albums items={data?.albums} />
-            <div className="track-lists">
-              <Tracks title="most played" items={data?.tracks} />
-              <Tracks title="favourites" items={data?.loved} />
-            </div>
-            <div className="artists">
-              <h2>top artists</h2>
-              <ol>
-                {stats
-                  ? stats.topArtists.map((a) => (
-                      <li key={a.name}>
-                        <a href={a.url} target="_blank" rel="noreferrer">
-                          <Thumb artist={a.name} image={a.image} round />
-                          <b>{a.name}</b>
-                          <span className="plays">{nf.format(a.plays)} plays</span>
-                        </a>
-                      </li>
-                    ))
-                  : Array.from({ length: 5 }, (_, i) => <li className="is-loading" key={i} />)}
-              </ol>
-            </div>
-            {stats && (
-              <p className="scrobbles">
-                <b>{nf.format(stats.scrobbles)}</b> scrobbles
-                {stats.since && <> since {new Date(stats.since * 1000).getFullYear()}</>}, across{" "}
-                {nf.format(stats.artists)} artists, {nf.format(stats.albums)} albums and{" "}
-                {nf.format(stats.tracks)} tracks.
-              </p>
-            )}
-          </>
-        )}
+      {error ? (
+        <p className="empty">Couldn't load Last.fm: {error}</p>
+      ) : (
+        <>
+          <NowPlaying stats={data?.stats} />
+
+          <div className="tabs" role="tablist" aria-label="Music" ref={ref} onKeyDown={onKeyDown}>
+            <span className="mark" style={style} aria-hidden="true" />
+            {TABS.map((t) => (
+              <button
+                key={t}
+                id={`tab-${t}`}
+                data-mark={t}
+                type="button"
+                role="tab"
+                aria-selected={tab === t}
+                aria-controls="music-panel"
+                tabIndex={tab === t ? 0 : -1}
+                onClick={() => setTab(t)}
+              >
+                {t}
+              </button>
+            ))}
+          </div>
+
+          <div className="panel" id="music-panel" role="tabpanel" aria-labelledby={`tab-${tab}`} key={tab}>
+            {!data && <p className="empty">Loading…</p>}
+            {data && tab === "tracks" && <Tracks items={data.tracks} ranked />}
+            {data && tab === "favourites" && <Tracks items={data.loved} ranked={false} />}
+            {data && tab === "albums" && <Albums items={data.albums} />}
+            {data && tab === "artists" && <Artists items={data.stats.topArtists} />}
+          </div>
+        </>
+      )}
     </main>
   );
 }
