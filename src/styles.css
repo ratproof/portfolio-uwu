@@ -29,10 +29,10 @@
 html {
   color-scheme: dark;
   background: var(--bg);
-  /* always keep the scrollbar's space so the header doesn't shift between short and long pages */
-  scrollbar-gutter: stable;
+  scrollbar-width: none; /* no scrollbar; the page still scrolls as usual */
   -webkit-text-size-adjust: 100%;
 }
+html::-webkit-scrollbar { display: none; } /* the same for older Safari */
 body {
   margin: 0;
   overflow-x: clip;
