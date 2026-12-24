@@ -19,6 +19,7 @@ uniform vec2 uLight;
 uniform vec3 uColor;
 uniform vec3 uColor2;
 uniform float uIntensity;
+uniform float uFill;
 out vec4 fragColor;
 
 mat2 rot(float a) {
@@ -58,22 +59,26 @@ void main() {
   float sheen = pow(1.0 - max(n.z, 0.0), 1.6);
 
   // Shot silk: one side of each fold catches the first colour, the other side the second.
-  float side = smoothstep(-0.22, 0.22, dot(n.xy, vec2(0.85, -0.52)));
+  // With fill, flat parts pick a side too (in wide, drifting areas) instead of blending into mud.
+  float drift = sin(dot(p, vec2(2.4, -1.5)) + t * 0.15 + 0.8 * sin(p.y * 1.7 - t * 0.1));
+  float side = smoothstep(-0.22, 0.22, dot(n.xy, vec2(0.85, -0.52)) + uFill * 0.2 * drift);
   vec3 thread = mix(uColor, uColor2, side);
 
-  vec3 base = vec3(0.010, 0.010, 0.015);
-  vec3 col = base + thread * uIntensity * (0.16 * diffuse * reach + 0.5 * gloss * reach + 0.5 * sheen * (0.35 + 0.65 * reach));
+  // The shadows: near black, or a deep shade of the colours with fill (deeper down in the folds).
+  float depth = mix(0.23, 0.38, smoothstep(-1.3, 1.3, h));
+  vec3 base = mix(vec3(0.010, 0.010, 0.015), thread * depth, uFill);
+  vec3 col = base + thread * uIntensity * (0.16 * diffuse * reach + mix(0.5, 0.22, uFill) * gloss * reach + 0.5 * sheen * (0.35 + 0.65 * reach));
 
   // Darken toward the corners so text in the middle stays readable.
   float vignette = smoothstep(1.35, 0.25, length(p * vec2(0.85, 1.0)));
-  col *= mix(0.45, 1.0, vignette);
+  col *= mix(mix(0.45, 0.8, uFill), 1.0, vignette);
 
   // Fine noise so the dark gradients don't band.
   float grain = (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5) / 255.0;
   fragColor = vec4(clamp(col + grain, 0.0, 1.0), 1.0);
 }`;
 
-const UNIFORMS = ["uResolution", "uTime", "uLight", "uColor", "uColor2", "uIntensity"] as const;
+const UNIFORMS = ["uResolution", "uTime", "uLight", "uColor", "uColor2", "uIntensity", "uFill"] as const;
 
 function parseColor(value: string): [number, number, number] {
   const hex = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(value.trim());
@@ -125,6 +130,8 @@ export type SilkProps = {
   color?: string;
   /** Second tint, on the other side of the folds. Leave it out for a single colour. */
   color2?: string;
+  /** 0 = black shadows, 1 = the colours reach into the shadows too. */
+  fill?: number;
   /** Overall brightness of the highlights. */
   intensity?: number;
   /** Animation speed multiplier. */
@@ -138,6 +145,7 @@ export type SilkProps = {
 export default function Silk({
   color = "#9ea3b5",
   color2 = color,
+  fill = 0,
   intensity = 1,
   speed = 1,
   mouse = true,
@@ -149,12 +157,12 @@ export default function Silk({
   const [generation, setGeneration] = useState(0);
 
   // The render loop reads the latest props from here, so changing them doesn't restart it.
-  const props = useRef({ color, color2, intensity, speed, mouse });
-  props.current = { color, color2, intensity, speed, mouse };
+  const props = useRef({ color, color2, fill, intensity, speed, mouse });
+  props.current = { color, color2, fill, intensity, speed, mouse };
 
   // With reduced motion there's no loop to pick up a new colour, so draw it once by hand.
   const redraw = useRef<(() => void) | null>(null);
-  useEffect(() => redraw.current?.(), [color, color2]);
+  useEffect(() => redraw.current?.(), [color, color2, fill]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -178,6 +186,7 @@ export default function Silk({
     const light = { x: 0.3, y: 0.1 };
     let tint = parseColor(props.current.color);
     let tint2 = parseColor(props.current.color2);
+    let filled = props.current.fill;
     let time = Math.random() * 40;
     let raf = 0;
     let last = 0;
@@ -214,6 +223,7 @@ export default function Silk({
       gl.uniform3f(shader.loc.uColor, ...tint);
       gl.uniform3f(shader.loc.uColor2, ...tint2);
       gl.uniform1f(shader.loc.uIntensity, p.intensity);
+      gl.uniform1f(shader.loc.uFill, filled);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     };
 
@@ -242,6 +252,7 @@ export default function Silk({
         from.map((c, i) => c + (to[i] - c) * fade) as typeof tint;
       tint = toward(tint, parseColor(p.color));
       tint2 = toward(tint2, parseColor(p.color2));
+      filled += (p.fill - filled) * fade;
 
       draw();
       if (visible && pageVisible) raf = requestAnimationFrame(frame);
@@ -303,6 +314,7 @@ export default function Silk({
       redraw.current = () => {
         tint = parseColor(props.current.color);
         tint2 = parseColor(props.current.color2);
+        filled = props.current.fill;
         if (!lost) draw();
       };
     }

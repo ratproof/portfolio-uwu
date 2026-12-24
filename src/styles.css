@@ -152,7 +152,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   padding: 4.5rem 0.75rem 0.75rem;
   overflow: hidden;
   border-radius: 1.5rem;
-  background: var(--raised);
+  background: rgb(10 11 16 / 0.55); /* lets the silk's colours through */
   animation: rise 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) 0.25s backwards;
   /* leans towards the mouse, see useTilt */
   transform: perspective(1100px) rotateX(var(--lean-y, 0deg)) rotateY(var(--lean-x, 0deg));
@@ -439,3 +439,7 @@ a:hover > .arrow, a:hover > * > .arrow { color: var(--ink); transform: translate
   .doing { margin-top: 0.85rem; }
   .song .lyrics { height: 5.25rem; }
 }
+
+/* the coloured silk is brighter than the normal one, so grey text needs to be lighter on it */
+:root[data-tinted] { --muted: #cdd0dd; }
+:root[data-tinted] .glass { background: rgb(10 11 16 / 0.55); }
