@@ -44,9 +44,9 @@ function SocialRow({ s, user }: { s: SocialLink; user: User }) {
 
 export function Social({ user }: { user: User }) {
   return (
-    <section className="section wrap" id="social">
-      <header className="section-head">
-        <h2>social</h2>
+    <main className="page wrap">
+      <header className="page-head">
+        <h1>social</h1>
         <p>find me around the web</p>
       </header>
       <ul className="socials">
@@ -54,6 +54,6 @@ export function Social({ user }: { user: User }) {
           <SocialRow key={s.url} s={s} user={user} />
         ))}
       </ul>
-    </section>
+    </main>
   );
 }

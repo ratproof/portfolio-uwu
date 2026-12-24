@@ -27,6 +27,8 @@
 html {
   color-scheme: dark;
   background: var(--bg);
+  /* always keep the scrollbar's space so the header doesn't shift between short and long pages */
+  scrollbar-gutter: stable;
   -webkit-text-size-adjust: 100%;
 }
 body {
@@ -101,7 +103,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .header a { display: block; padding: 0.5rem 0; font-weight: 600; }
 .header li a { color: var(--muted); transition: color 0.15s ease; }
 .header li a:hover, .header li a[aria-current] { color: var(--ink); }
-.header li a[aria-current] { box-shadow: inset 0 -2px var(--ink); }
+.header a[aria-current] { box-shadow: inset 0 -2px var(--ink); }
 
 /* ---------- hero ---------- */
 
@@ -200,18 +202,17 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .badges { display: flex; flex-wrap: wrap; gap: 0.45rem; }
 .badges img { width: 1.5rem; height: 1.5rem; }
 
-/* ---------- sections ---------- */
+/* ---------- pages ---------- */
 
-.section { padding-block: clamp(5rem, 13vh, 9rem); }
-.section { scroll-margin-top: 0; }
-.section-head { margin-bottom: clamp(2rem, 6vh, 3.75rem); }
-.section-head h2 {
+.page { padding-block: calc(var(--header) + env(safe-area-inset-top) + clamp(2rem, 7vh, 4.5rem)) clamp(5rem, 13vh, 9rem); }
+.page-head { margin-bottom: clamp(2rem, 6vh, 3.75rem); }
+.page-head h1 {
   font-size: clamp(2.75rem, 6.5vw, 5.5rem);
   font-weight: 600;
   line-height: 1;
   letter-spacing: -0.055em;
 }
-.section-head p { margin-top: 0.75rem; font-size: 1.2rem; color: var(--muted); }
+.page-head p { margin-top: 0.75rem; font-size: 1.2rem; color: var(--muted); }
 
 /* ---------- projects ---------- */
 
@@ -222,7 +223,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   align-items: center;
 }
 .project + .project { margin-top: clamp(4rem, 10vh, 7rem); }
-.project h3 {
+.project h2 {
   display: flex;
   align-items: center;
   gap: 0.9rem;
@@ -231,7 +232,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
   line-height: 1.05;
   letter-spacing: -0.04em;
 }
-.project h3 img, .project h3 svg { width: 1.25em; height: 1.25em; object-fit: contain; }
+.project h2 img, .project h2 svg { width: 1.25em; height: 1.25em; object-fit: contain; }
 .project-text p { max-width: 34ch; margin: 1.1rem 0 1.75rem; font-size: 1.15rem; color: var(--muted); }
 .project-links { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.5rem; }
 .project-shot { display: block; border-radius: 0.75rem; overflow: hidden; background: var(--bg); aspect-ratio: 1600 / 947; }
@@ -240,7 +241,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 /* ---------- music ---------- */
 
 .music .empty { color: var(--muted); }
-.music h3 { margin-bottom: 1rem; font-size: 1.5rem; font-weight: 600; letter-spacing: -0.02em; }
+.music h2 { margin-bottom: 1rem; font-size: 1.5rem; font-weight: 600; letter-spacing: -0.02em; }
 .music .text-link { margin-top: 1rem; }
 
 .is-loading { background: var(--raised-2); animation: pulse 1.4s ease-in-out infinite; }

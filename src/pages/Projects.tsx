@@ -9,14 +9,14 @@ function ProjectEntry({ p }: { p: Project }) {
   return (
     <article className="project">
       <div className="project-text">
-        <h3>
+        <h2>
           {p.icon && !iconBroken ? (
             <img src={p.icon} alt="" onError={() => setIconBroken(true)} />
           ) : (
             <StainIcon />
           )}
           {p.name}
-        </h3>
+        </h2>
         <p>{p.description}</p>
         <div className="project-links">
           <a className="button" href={withProtocol(p.url)} target="_blank" rel="noreferrer">
@@ -45,14 +45,14 @@ function ProjectEntry({ p }: { p: Project }) {
 
 export function Projects() {
   return (
-    <section className="section wrap" id="projects">
-      <header className="section-head">
-        <h2>projects</h2>
+    <main className="page wrap">
+      <header className="page-head">
+        <h1>projects</h1>
         <p>things i've built and run</p>
       </header>
       {projects.map((p) => (
         <ProjectEntry key={p.name} p={p} />
       ))}
-    </section>
+    </main>
   );
 }

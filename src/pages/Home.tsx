@@ -4,7 +4,7 @@ import type { ConnectionState } from "../hooks/useLanyard";
 import type { Badge } from "../lib/badges";
 import type { LanyardData } from "../lib/lanyard";
 
-export function Hero({
+export function Home({
   data,
   state,
   badges,
@@ -14,9 +14,9 @@ export function Hero({
   badges: Badge[];
 }) {
   return (
-    <section className="hero wrap" id="home">
+    <main className="hero wrap">
       <h1>{config.heading}</h1>
       <DiscordCard data={data} state={state} badges={badges} />
-    </section>
+    </main>
   );
 }

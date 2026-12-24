@@ -49,7 +49,7 @@ function Tracks({ title, items }: { title: string; items: Item[] | undefined }) 
 
   return (
     <div className="tracks">
-      <h3>{title}</h3>
+      <h2>{title}</h2>
       {items?.length === 0 && <p className="empty">Nothing here yet.</p>}
       <ol>
         {items
@@ -87,10 +87,9 @@ export function Music() {
   const stats = data?.stats;
 
   return (
-    <section className="section music" id="music">
-      <div className="wrap">
-        <header className="section-head">
-          <h2>music</h2>
+    <main className="page music wrap">
+        <header className="page-head">
+          <h1>music</h1>
           <p>{PERIOD[lastfm.period] ?? PERIOD["1month"]}</p>
         </header>
 
@@ -104,7 +103,7 @@ export function Music() {
               <Tracks title="favourites" items={data?.loved} />
             </div>
             <div className="artists">
-              <h3>top artists</h3>
+              <h2>top artists</h2>
               <ol>
                 {stats
                   ? stats.topArtists.map((a) => (
@@ -129,7 +128,6 @@ export function Music() {
             )}
           </>
         )}
-      </div>
-    </section>
+    </main>
   );
 }

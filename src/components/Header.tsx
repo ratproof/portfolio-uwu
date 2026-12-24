@@ -1,15 +1,15 @@
 import { useEffect, useState, type MouseEvent } from "react";
 import { config } from "../config";
-import { SECTIONS, goTo, pathFor, type Section } from "../hooks/useSections";
+import { ROUTES, navigate, pathFor, type Route } from "../hooks/useRoute";
 
-function go(e: MouseEvent<HTMLAnchorElement>, to: Section) {
+function go(e: MouseEvent<HTMLAnchorElement>, to: Route) {
   // let ctrl/cmd/shift-click and middle-click open a new tab as usual
   if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
   e.preventDefault();
-  goTo(to);
+  navigate(to);
 }
 
-export function Header({ active }: { active: Section }) {
+export function Header({ route }: { route: Route }) {
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
@@ -17,23 +17,23 @@ export function Header({ active }: { active: Section }) {
     update();
     window.addEventListener("scroll", update, { passive: true });
     return () => window.removeEventListener("scroll", update);
-  }, []);
+  }, [route]);
 
   return (
     <header className={scrolled ? "header is-solid" : "header"}>
       <nav className="wrap" aria-label="Main">
-        <a className="home-link" href="/" onClick={(e) => go(e, "home")}>
+        <a href="/" onClick={(e) => go(e, "home")} aria-current={route === "home" ? "page" : undefined}>
           {config.name}
         </a>
         <ul>
-          {SECTIONS.filter((s) => s !== "home").map((s) => (
-            <li key={s}>
+          {ROUTES.filter((r) => r !== "home").map((r) => (
+            <li key={r}>
               <a
-                href={pathFor(s)}
-                onClick={(e) => go(e, s)}
-                aria-current={active === s ? "location" : undefined}
+                href={pathFor(r)}
+                onClick={(e) => go(e, r)}
+                aria-current={route === r ? "page" : undefined}
               >
-                {s}
+                {r}
               </a>
             </li>
           ))}
