@@ -25,25 +25,17 @@ function SocialCard({ s, data }: { s: SocialLink; data: LanyardData | null }) {
     setBroken(false);
   }, [image]);
 
+  const shown = image !== null && !broken;
+
   return (
     <li>
       <a className="glass social" href={s.url} target="_blank" rel="noreferrer">
         <span className="social-art">
-          {image && !broken ? (
-            wide ? (
-              <img className="social-banner" src={image} alt="" onError={() => setBroken(true)} />
-            ) : (
-              <>
-                <img className="glow" src={glow ?? image} alt="" />
-                <span className="social-pic">
-                  <img src={image} alt="" onError={() => setBroken(true)} />
-                  {user && data && <span className="dot" data-status={data.discord_status} />}
-                </span>
-              </>
-            )
-          ) : (
-            <IconFor name={s.name} />
-          )}
+          {shown && (wide ? <img src={image} alt="" onError={() => setBroken(true)} /> : <img className="glow" src={glow ?? image} alt="" />)}
+        </span>
+        <span className="social-pic">
+          {shown && !wide ? <img src={image} alt="" onError={() => setBroken(true)} /> : <IconFor name={s.name} />}
+          {user && data && <span className="dot" data-status={data.discord_status} />}
         </span>
         <span className="social-row">
           <span className="social-text">
@@ -62,10 +54,9 @@ function SocialCard({ s, data }: { s: SocialLink; data: LanyardData | null }) {
 
 export function Social({ data }: { data: LanyardData | null }) {
   return (
-    <main className="page wrap">
+    <main className="page">
       <header className="page-head">
         <h1>social</h1>
-        <p>find me around the web</p>
       </header>
       <ul className="socials">
         {socials.map((s) => (

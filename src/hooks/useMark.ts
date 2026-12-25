@@ -3,11 +3,11 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 /** Measures the child with data-mark={target}, so a highlight can slide to it. */
 export function useMark<T extends HTMLElement>(target: string) {
   const ref = useRef<T>(null);
-  const [mark, setMark] = useState<{ x: number; w: number } | null>(null);
+  const [mark, setMark] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
 
   const measure = useCallback(() => {
     const el = ref.current?.querySelector<HTMLElement>(`[data-mark="${target}"]`);
-    setMark(el ? { x: el.offsetLeft, w: el.offsetWidth } : null);
+    setMark(el ? { x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight } : null);
   }, [target]);
 
   useLayoutEffect(measure, [measure]);
@@ -19,6 +19,8 @@ export function useMark<T extends HTMLElement>(target: string) {
     return () => observer.disconnect();
   }, [measure]);
 
-  const style = mark ? { width: mark.w, transform: `translateX(${mark.x}px)` } : { opacity: 0 };
+  const style = mark
+    ? { width: mark.w, height: mark.h, transform: `translate(${mark.x}px, ${mark.y}px)` }
+    : { opacity: 0 };
   return { ref, style };
 }

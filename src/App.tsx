@@ -1,12 +1,13 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { config } from "./config";
+import { useCoverColors } from "./hooks/useCoverColor";
 import { useLanyard } from "./hooks/useLanyard";
+import { useNowPlaying } from "./hooks/useLastfm";
 import { useBadges } from "./hooks/useProfile";
 import { useRoute } from "./hooks/useRoute";
 import { flagBadges } from "./lib/badges";
-import type { CoverColors } from "./lib/coverColor";
 import { ListenProvider } from "./components/Listen";
-import { Nav } from "./components/Nav";
+import { Sidebar } from "./components/Sidebar";
 import Silk from "./components/Silk";
 import { Home } from "./pages/Home";
 import { Music } from "./pages/Music";
@@ -15,13 +16,14 @@ import { Social } from "./pages/Social";
 
 export default function App() {
   const route = useRoute();
-  // home and music colour the silk with the two main colours of the cover that's playing
-  const [tint, setTint] = useState<CoverColors | null>(null);
-  // lighter grey text while the background is coloured, see styles.css
-  useEffect(() => void document.documentElement.toggleAttribute("data-tinted", tint !== null), [tint]);
   const { data, state } = useLanyard(config.discordId);
   // Spotify through Discord says exactly how far into the song you are, so only that can be played along
   const song = data?.spotify ?? null;
+  const track = useNowPlaying(song);
+  // the silk takes the two main colours of the cover that's playing
+  const tint = useCoverColors(track?.image ?? null);
+  // lighter grey text while the background is coloured, see styles.css
+  useEffect(() => void document.documentElement.toggleAttribute("data-tinted", tint !== null), [tint]);
   const profileBadges = useBadges(config.discordId);
   const badges = profileBadges.length
     ? profileBadges
@@ -39,16 +41,20 @@ export default function App() {
         // address bar slides in and out (browsers without lvh ignore it and use inset: 0)
         style={{ position: "fixed", inset: 0, height: "100lvh", zIndex: -1, pointerEvents: "none" }}
       />
-      <Nav route={route} data={data} />
-      {route === "projects" ? (
-        <Projects />
-      ) : route === "music" ? (
-        <Music spotify={song} onTint={setTint} />
-      ) : route === "social" ? (
-        <Social data={data} />
-      ) : (
-        <Home data={data} state={state} badges={badges} onTint={setTint} />
-      )}
+      <div className="app">
+        <Sidebar route={route} data={data} state={state} badges={badges} track={track} />
+        <div className="content">
+          {route === "projects" ? (
+            <Projects />
+          ) : route === "music" ? (
+            <Music />
+          ) : route === "social" ? (
+            <Social data={data} />
+          ) : (
+            <Home track={track} />
+          )}
+        </div>
+      </div>
     </ListenProvider>
   );
 }

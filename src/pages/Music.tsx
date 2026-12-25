@@ -1,13 +1,8 @@
-import { useState, type CSSProperties, type KeyboardEvent } from "react";
-import { ListenButton, ListenNote, VolumeSlider } from "../components/Listen";
-import { Lyrics } from "../components/Lyrics";
-import { PlayingLabel } from "../components/PlayingLabel";
+import { useState, type KeyboardEvent } from "react";
 import { Thumb } from "../components/Thumb";
-import { useLastfm, useNowPlaying, type Item, type Stats, type TopArtist } from "../hooks/useLastfm";
-import { useTint, type Tint } from "../hooks/useCoverColor";
+import { useLastfm, type Item, type Stats, type TopArtist } from "../hooks/useLastfm";
 import { useMark } from "../hooks/useMark";
 import { lastfm } from "../lastfmConfig";
-import type { SpotifyData } from "../lib/lanyard";
 
 const nf = new Intl.NumberFormat("en");
 
@@ -23,59 +18,22 @@ const PERIOD: Record<string, string> = {
 const TABS = ["tracks", "favourites", "albums", "artists"] as const;
 type Tab = (typeof TABS)[number];
 
-function NowPlaying({
-  stats,
-  spotify,
-  onTint,
-}: {
-  stats: Stats | undefined;
-  spotify: SpotifyData | null;
-  onTint: Tint;
-}) {
-  const track = useNowPlaying(spotify);
-  useTint(track?.image ?? null, onTint);
-
-  const since = stats?.since ? ` since ${new Date(stats.since * 1000).getFullYear()}` : "";
-
+function Numbers({ stats }: { stats: Stats }) {
+  const since = stats.since ? ` since ${new Date(stats.since * 1000).getFullYear()}` : "";
   return (
-    <section className="glass now" aria-label="Now playing">
-      {track?.image && <img key={track.image} className="glow" src={track.image} alt="" />}
-      <div className="now-track">
-        <span className="now-cover">
-          {track?.image && <img key={track.image} src={track.image} alt="" />}
-        </span>
-        {track && (
-          <div className="now-text" key={`${track.name}|${track.artist}`}>
-            <PlayingLabel track={track} />
-            <h2>
-              <a href={track.url} target="_blank" rel="noreferrer">{track.name}</a>
-            </h2>
-            <p>{track.artist}</p>
-            <div className="listen-row">
-              <ListenButton />
-              <VolumeSlider />
-              <ListenNote />
-            </div>
-          </div>
-        )}
-      </div>
-      {stats && (
-        <dl className="stats">
-          <div><dt>scrobbles{since}</dt><dd>{nf.format(track?.scrobbles ?? stats.scrobbles)}</dd></div>
-          <div><dt>artists</dt><dd>{nf.format(stats.artists)}</dd></div>
-          <div><dt>albums</dt><dd>{nf.format(stats.albums)}</dd></div>
-          <div><dt>tracks</dt><dd>{nf.format(stats.tracks)}</dd></div>
-        </dl>
-      )}
-      {track && <Lyrics track={track} />}
-    </section>
+    <dl className="stats">
+      <div><dt>songs played{since}</dt><dd>{nf.format(stats.scrobbles)}</dd></div>
+      <div><dt>artists</dt><dd>{nf.format(stats.artists)}</dd></div>
+      <div><dt>albums</dt><dd>{nf.format(stats.albums)}</dd></div>
+      <div><dt>tracks</dt><dd>{nf.format(stats.tracks)}</dd></div>
+    </dl>
   );
 }
 
 function Tracks({ items, ranked }: { items: Item[]; ranked: boolean }) {
   if (items.length === 0) return <p className="empty">Nothing here yet.</p>;
   return (
-    <ol className="tracks" style={{ "--rows": Math.ceil(items.length / 2) } as CSSProperties}>
+    <ol className="tracks">
       {items.map((t, i) => (
         <li key={`${t.name}|${t.artist}|${i}`}>
           <a href={t.url} target="_blank" rel="noreferrer">
@@ -141,7 +99,7 @@ function Artists({ items }: { items: TopArtist[] }) {
   );
 }
 
-export function Music({ spotify, onTint }: { spotify: SpotifyData | null; onTint: Tint }) {
+export function Music() {
   const { data, error } = useLastfm();
   const [tab, setTab] = useState<Tab>("tracks");
   const { ref, style } = useMark<HTMLDivElement>(tab);
@@ -157,7 +115,7 @@ export function Music({ spotify, onTint }: { spotify: SpotifyData | null; onTint
   };
 
   return (
-    <main className="page wrap">
+    <main className="page">
       <header className="page-head">
         <h1>music</h1>
         <p>{PERIOD[lastfm.period] ?? PERIOD["1month"]}</p>
@@ -167,7 +125,7 @@ export function Music({ spotify, onTint }: { spotify: SpotifyData | null; onTint
         <p className="empty">Couldn't load Last.fm: {error}</p>
       ) : (
         <>
-          <NowPlaying stats={data?.stats} spotify={spotify} onTint={onTint} />
+          {data && <Numbers stats={data.stats} />}
 
           <div className="tabs" role="tablist" aria-label="Music" ref={ref} onKeyDown={onKeyDown}>
             <span className="mark" style={style} aria-hidden="true" />

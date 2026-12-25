@@ -12,24 +12,32 @@ function ProjectCard({ p }: { p: Project }) {
   const image = p.image && !broken ? p.image : null;
 
   return (
-    <article className={image ? "glass project" : "glass project wide"}>
-      {image && <img className="glow" src={image} alt="" />}
-      <div className="project-text">
-        <h2>
-          {p.icon && !iconBroken ? (
-            <img src={p.icon} alt="" onError={() => setIconBroken(true)} />
-          ) : (
-            p.name === "stains" && <StainIcon />
+    <article className="project">
+      {image && (
+        <a className="project-shot" href={withProtocol(p.url)} target="_blank" rel="noreferrer" tabIndex={-1} aria-hidden="true">
+          <img src={image} alt="" onError={() => setBroken(true)} />
+          <ArrowIcon />
+        </a>
+      )}
+      <div className="project-row">
+        <div className="project-text">
+          <h2>
+            {p.icon && !iconBroken ? (
+              <img src={p.icon} alt="" onError={() => setIconBroken(true)} />
+            ) : (
+              p.name === "stains" && <StainIcon />
+            )}
+            {p.name}
+          </h2>
+          <p>{p.description}</p>
+          {counts && (
+            <p className="counts">
+              {nf.format(counts.members)} in the server
+              <span className="dot" data-status="online" />
+              {nf.format(counts.online)} online
+            </p>
           )}
-          {p.name}
-        </h2>
-        <p>{p.description}</p>
-        {counts && (
-          <dl className="stats">
-            <div><dt>in the server</dt><dd>{nf.format(counts.members)}</dd></div>
-            <div><dt><span className="dot" data-status="online" />online now</dt><dd>{nf.format(counts.online)}</dd></div>
-          </dl>
-        )}
+        </div>
         <div className="project-links">
           <a className="button" href={withProtocol(p.url)} target="_blank" rel="noreferrer">
             view project
@@ -39,29 +47,15 @@ function ProjectCard({ p }: { p: Project }) {
           </a>
         </div>
       </div>
-      {image && (
-        <a
-          className="project-shot"
-          href={withProtocol(p.url)}
-          target="_blank"
-          rel="noreferrer"
-          tabIndex={-1}
-          aria-hidden="true"
-        >
-          <img src={image} alt="" onError={() => setBroken(true)} />
-          <ArrowIcon />
-        </a>
-      )}
     </article>
   );
 }
 
 export function Projects() {
   return (
-    <main className="page wrap">
+    <main className="page">
       <header className="page-head">
         <h1>projects</h1>
-        <p>things i've built and run</p>
       </header>
       <div className="projects">
         {projects.map((p) => (

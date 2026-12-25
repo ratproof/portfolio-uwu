@@ -96,15 +96,16 @@ export function ListenProvider({ song, children }: { song: SpotifyData | null; c
   );
 }
 
-export function ListenButton() {
+/** `small` is only the icon. */
+export function ListenButton({ small }: { small?: boolean }) {
   const listen = useContext(ListenContext);
   if (!listen || (!listen.on && !listen.can)) return null;
   const { set } = listen;
   const on = listen.on && listen.state !== "blocked"; // no sound yet, so there's nothing to stop
   return (
-    <button className="listen" type="button" aria-pressed={on} onClick={() => set(!on)}>
+    <button className={small ? "listen small" : "listen"} type="button" aria-label={on ? "stop" : "listen along"} onClick={() => set(!on)}>
       {on ? <StopIcon /> : <PlayIcon />}
-      {on ? "stop" : "listen along"}
+      {!small && (on ? "stop" : "listen along")}
     </button>
   );
 }

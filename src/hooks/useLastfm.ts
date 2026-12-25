@@ -246,6 +246,38 @@ function useRecentTrack(pace: number): RecentTrack | null {
   return track;
 }
 
+// Kept while the site is open, so the list is there right away when you come back to the home page.
+let before: Item[] = [];
+
+/** The songs from before the one that's on, newest first and each only once. */
+export function useHistory(current: string | null): Item[] {
+  const [songs, setSongs] = useState<Item[]>(before);
+
+  useEffect(() => {
+    if (current === null) return;
+    let cancelled = false;
+    call("user.getrecenttracks", { limit: "50" })
+      .then((json) => {
+        const seen = new Set([current.toLowerCase()]);
+        before = [json.recenttracks?.track ?? []]
+          .flat()
+          .map((x: any) => toItem(x, "tracks"))
+          .filter(({ name }) => {
+            const id = name.toLowerCase();
+            return !seen.has(id) && seen.add(id);
+          })
+          .slice(0, 8);
+        if (!cancelled) setSongs(before);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [current]);
+
+  return songs;
+}
+
 // Kept while the site is open, so coming back to the music page doesn't load it all again.
 let saved: MusicData | null = null;
 

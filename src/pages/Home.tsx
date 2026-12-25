@@ -1,37 +1,48 @@
-import type { CSSProperties } from "react";
-import { DiscordCard } from "../components/DiscordCard";
+import { ListenButton, ListenNote, VolumeSlider } from "../components/Listen";
+import { Lyrics } from "../components/Lyrics";
+import { PlayingLabel } from "../components/PlayingLabel";
+import { Progress } from "../components/Progress";
 import { config } from "../config";
-import { useTint, type Tint } from "../hooks/useCoverColor";
-import type { ConnectionState } from "../hooks/useLanyard";
-import { useNowPlaying } from "../hooks/useLastfm";
-import type { Badge } from "../lib/badges";
-import type { LanyardData } from "../lib/lanyard";
+import type { RecentTrack } from "../hooks/useLastfm";
+import { useTilt } from "../hooks/useTilt";
 
-export function Home({
-  data,
-  state,
-  badges,
-  onTint,
-}: {
-  data: LanyardData | null;
-  state: ConnectionState;
-  badges: Badge[];
-  onTint: Tint;
-}) {
-  const track = useNowPlaying(data?.spotify ?? null);
-  useTint(track?.image ?? null, onTint);
+/** The song that's on, as big as it gets, with its lyrics in time. */
+export function Home({ track }: { track: RecentTrack | null }) {
+  const cover = useTilt<HTMLAnchorElement>();
+
+  if (!track) {
+    return (
+      <main className="home">
+        <h1 className="hello">{config.heading}</h1>
+      </main>
+    );
+  }
 
   return (
-    <main className="hero wrap">
-      {/* the words come in one after another */}
-      <h1 aria-label={config.heading}>
-        {config.heading.split(" ").map((word, i) => (
-          <span key={i} aria-hidden="true" style={{ "--i": i } as CSSProperties}>
-            {word}
-          </span>
-        ))}
-      </h1>
-      <DiscordCard data={data} state={state} badges={badges} track={track} />
+    <main className="home">
+      <section className="big-song" aria-label="Music">
+        <a className="big-cover" href={track.url} target="_blank" rel="noreferrer" tabIndex={-1} aria-hidden="true" ref={cover}>
+          {track.image && <img key={track.image} src={track.image} alt="" />}
+        </a>
+        <div className="big-text">
+          <div className="big-names" key={`${track.name}|${track.artist}`}>
+            <PlayingLabel track={track} />
+            <h1>
+              <a href={track.url} target="_blank" rel="noreferrer">{track.name}</a>
+            </h1>
+            <p>{track.artist}</p>
+          </div>
+          {track.playing && (
+            <div className="listen-row">
+              <ListenButton />
+              <VolumeSlider />
+              <ListenNote />
+            </div>
+          )}
+        </div>
+      </section>
+      <Progress track={track} />
+      <Lyrics track={track} />
     </main>
   );
 }
